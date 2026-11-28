@@ -14,12 +14,12 @@
     <string name="title_history">History</string>
     <string name="title_providers">Search</string>
     <string name="menu_settings">Device settings…</string>
-    <string name="ui_empty_1">Start searching for anything</string>
-    <string name="ui_empty_1_sub">Apps, contacts, settings, …</string>
-    <string name="ui_empty_2">Always see your history</string>
-    <string name="ui_empty_2_sub">For fast access</string>
-    <string name="ui_empty_3">Quick access to most used apps</string>
-    <string name="ui_empty_3_sub">KISS launcher learns from your habits</string>
+    <string name="ui_empty_search">Search anything</string>
+    <string name="ui_empty_search_sub">Just start typing</string>
+    <string name="ui_empty_privacy">No ads, no tracking</string>
+    <string name="ui_empty_privacy_sub">KISS has no Internet access</string>
+    <string name="ui_empty_learn">Results that learn</string>
+    <string name="ui_empty_learn_sub">Your usual pick comes first</string>
     <string name="contacts_name">Contacts</string>
     <string name="contacts_call_on_click">Touch to call contacts</string>
     <string name="search_results_options">Results display</string>
@@ -33,7 +33,6 @@
     <string name="settings_name">Device settings</string>
     <string name="settings_summary">Wi-Fi, battery, display, …</string>
     <string name="shortcuts_name">App shortcuts</string>
-    <string name="shortcuts_summary">Actions inside apps, like composing a message</string>
     <string name="timer_name">Timers</string>
     <string name="timer_description">Examples: 5m, 1h 30m, 45s</string>
     <string name="calculator_name">Math formulae</string>
@@ -57,14 +56,13 @@
     <string name="settings_excluded_apps">Exclusions</string>
     <string name="ui_excluded_apps">Apps excluded from KISS</string>
     <string name="ui_excluded_from_history_apps">Apps excluded from history</string>
-    <string name="ui_excluded_from_shortcuts_apps">Apps excluded from shortcuts</string>
-    <string name="ui_excluded_from_shortcuts_apps_summary">Prevent those apps from generating shortcuts</string>
     <string name="ui_excluded_apps_dialog_title">Select apps to exclude</string>
     <string name="reset_warn">Do you really want to reset your history?</string>
     <string name="reset_favorites_name">Reset your list of favorites</string>
     <string name="reset_favorites_warn">Do you really want to reset your favorites?</string>
     <string name="keyboard_name">Display keyboard on start</string>
     <string name="keyboard_suggestions">Enable autocomplete/suggestions</string>
+    <string name="keyboard_suggestions_desc">Some keyboards ignore this setting.</string>
     <string name="keyboard_hide">Hide keyboard when touching outside the search bar</string>
     <string name="history_hide_desc">Hide history and intro screen, turn on widgets</string>
     <string name="history_hide_name">Minimalistic UI</string>
@@ -84,14 +82,11 @@
     <string name="icons_hide_main">Hide icons</string>
     <string name="icons_hide_desc">Useful on slow devices</string>
     <string name="search_providers_title">Select web search providers</string>
-    <string name="regenerate_shortcuts">Regenerate all app shortcuts</string>
     <string name="search_providers_delete">Delete web search providers</string>
     <string name="custom_search_provider">Add web search provider</string>
     <string name="search_provider_reset">Reset web search providers</string>
     <string name="search_provider_default">Default web search provider</string>
     <string name="search_provider_reset_desc">Would you like to reset the list of search providers?</string>
-    <string name="regenerate_shortcuts_desc">Would you like to regenerate the list of shortcuts?</string>
-    <string name="regenerate_shortcuts_done">Shortcuts have been regenerated</string>
     <string name="search_provider_reset_done_desc">The search providers have been reset</string>
     <string name="search_provider_name">Provider name</string>
     <string name="search_provider_url" translatable="false">https://p.com/?q=%s</string>
@@ -144,6 +139,7 @@
     <string name="menu_favorites_add">Add to favorites</string>
     <string name="menu_tags_edit">Add or edit tags</string>
     <string name="menu_app_rename">Rename</string>
+    <string name="menu_app_options">App options</string>
     <string name="menu_custom_icon">Custom icon</string>
     <string name="tags_add_title">Add space separated tags</string>
     <string name="app_rename_title">Custom name</string>
@@ -162,8 +158,10 @@
     <string name="menu_app_store">View in store</string>
     <string name="menu_app_uninstall">Uninstall</string>
     <string name="menu_app_hibernate">Hibernate</string>
-    <string name="menu_shortcut_remove">Remove shortcut</string>
+    <string name="menu_shortcut_remove">Unpin shortcut</string>
     <string name="menu_shortcut_pin">Pin shortcut</string>
+    <string name="shortcut_pinned">“%s” pinned: it now shows in search results</string>
+    <string name="shortcut_unpinned">“%s” unpinned: it no longer shows in search results</string>
     <string name="toast_hibernate_completed">%s hibernated, relaunch to awake.</string>
     <string name="toast_hibernate_error">%s not hibernated.</string>
     <string name="menu_contact_copy_phone">Copy phone number</string>

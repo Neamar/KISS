@@ -10,18 +10,22 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.LauncherApps;
+import android.content.pm.ShortcutInfo;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.UserManager;
+import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
+import android.widget.ImageButton;
 import android.widget.ImageView;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -31,6 +35,12 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.PopupMenu;
 import androidx.core.content.ContextCompat;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import fr.neamar.kiss.DataHandler;
@@ -39,14 +49,18 @@ import fr.neamar.kiss.KissApplication;
 import fr.neamar.kiss.R;
 import fr.neamar.kiss.UIColors;
 import fr.neamar.kiss.adapter.RecordAdapter;
+import fr.neamar.kiss.dataprovider.ShortcutsProvider;
 import fr.neamar.kiss.icons.IconPack;
 import fr.neamar.kiss.loader.PackageNameFilter;
 import fr.neamar.kiss.notification.NotificationListener;
 import fr.neamar.kiss.pojo.AppPojo;
+import fr.neamar.kiss.pojo.ShortcutPojo;
+import fr.neamar.kiss.searcher.QueryInterface;
 import fr.neamar.kiss.ui.ListPopup;
 import fr.neamar.kiss.utils.DrawableUtils;
 import fr.neamar.kiss.utils.Log;
 import fr.neamar.kiss.utils.PackageManagerUtils;
+import fr.neamar.kiss.utils.ShortcutUtil;
 import fr.neamar.kiss.utils.fuzzy.FuzzyScore;
 
 public class AppResult extends ResultWithTags<AppPojo> {
@@ -54,8 +68,11 @@ public class AppResult extends ResultWithTags<AppPojo> {
     private static final String TAG = AppResult.class.getSimpleName();
     private volatile Drawable icon = null;
 
-    AppResult(@NonNull AppPojo pojo) {
+    private final QueryInterface queryInterface;
+
+    AppResult(QueryInterface queryInterface, @NonNull AppPojo pojo) {
         super(pojo);
+        this.queryInterface = queryInterface;
     }
 
     @NonNull
@@ -80,8 +97,155 @@ public class AppResult extends ResultWithTags<AppPojo> {
         }
 
         displayNotificationDot(context, view, false);
+        displayShortcutsButton(context, view);
 
         return view;
+    }
+
+    private void displayShortcutsButton(Context context, View view) {
+        View button = view.findViewById(R.id.item_app_action_shortcuts);
+        List<ShortcutPojo> shortcuts = getShortcuts(context);
+        if (shortcuts.isEmpty()) {
+            button.setVisibility(View.GONE);
+            button.setOnClickListener(null);
+            return;
+        }
+
+        button.setVisibility(View.VISIBLE);
+        button.setOnClickListener(v -> {
+            ListPopup menu = buildShortcutsPopup(context, shortcuts, null);
+            queryInterface.registerPopup(menu);
+            menu.show(v);
+        });
+    }
+
+    /**
+     * @param appOptions when not null, adds an "App options" entry last, which runs it
+     */
+    private ListPopup buildShortcutsPopup(Context context, List<ShortcutPojo> shortcuts, @Nullable Runnable appOptions) {
+        Map<String, Integer> ranks = getShortcutRanks(context);
+        List<ShortcutPojo> sorted = new ArrayList<>(shortcuts);
+        // Dynamic, then static, then pinned shortcuts, and best rank last within each group: the menu opens upward, so the bottom is closest to the finger
+        sorted.sort(Comparator.comparing(AppResult::getShortcutGroup)
+                .thenComparing(shortcut -> ranks.getOrDefault(shortcut.getOreoId(), 0), Comparator.reverseOrder()));
+
+        // Items are ShortcutsResult, null for the divider between groups, or the appOptions Runnable
+        List<Object> items = new ArrayList<>();
+        ShortcutPojo previous = null;
+        for (ShortcutPojo shortcut : sorted) {
+            if (previous != null && getShortcutGroup(previous) != getShortcutGroup(shortcut)) {
+                items.add(null);
+            }
+            items.add(new ShortcutsResult(shortcut, pojo));
+            previous = shortcut;
+        }
+        if (appOptions != null) {
+            items.add(null);
+            items.add(appOptions);
+        }
+
+        ListPopup menu = new ListPopup(context);
+        DataHandler dataHandler = KissApplication.getApplication(context).getDataHandler();
+        boolean canPin = !PackageManagerUtils.isPrivateProfile(context, pojo.userHandle);
+
+        ArrayAdapter<Object> adapter = new ArrayAdapter<Object>(context, R.layout.popup_shortcut_item, android.R.id.text1, items) {
+            @NonNull
+            @Override
+            public View getView(int position, @Nullable View convertView, @NonNull ViewGroup parent) {
+                Object entry = getItem(position);
+                if (entry == null) {
+                    return LayoutInflater.from(context).inflate(R.layout.popup_divider, parent, false);
+                }
+                View view = LayoutInflater.from(context).inflate(R.layout.popup_shortcut_item, parent, false);
+                ImageButton pinButton = view.findViewById(R.id.popup_shortcut_pin);
+                if (entry == appOptions) {
+                    ((TextView) view.findViewById(android.R.id.text1)).setText(R.string.menu_app_options);
+                    pinButton.setImageResource(R.drawable.ic_chevron_right);
+                    // Only an indicator, the row handles the click
+                    pinButton.setClickable(false);
+                    pinButton.setBackground(null);
+                    return view;
+                }
+                ShortcutsResult item = (ShortcutsResult) entry;
+                String label = item.pojo.getName();
+                ((TextView) view.findViewById(android.R.id.text1)).setText(label);
+                item.setAsyncDrawable(view.findViewById(android.R.id.icon));
+
+                boolean pinned = item.pojo.isPinned();
+                if (canPin && (pinned || item.pojo.isOreoShortcut())) {
+                    pinButton.setImageResource(pinned ? R.drawable.ic_shortcut_unpin : R.drawable.ic_shortcut_pin);
+                    pinButton.setContentDescription(context.getString(pinned ? R.string.menu_shortcut_remove : R.string.menu_shortcut_pin));
+                    pinButton.setOnClickListener(v -> {
+                        boolean done = pinned ? dataHandler.unpinShortcut(item.pojo) : dataHandler.pinShortcut(item.pojo);
+                        if (done) {
+                            // Pinning is what makes a shortcut searchable, say so
+                            Toast.makeText(context, context.getString(pinned ? R.string.shortcut_unpinned : R.string.shortcut_pinned, label), Toast.LENGTH_SHORT).show();
+                        }
+                        menu.dismiss();
+                    });
+                } else {
+                    pinButton.setVisibility(View.GONE);
+                }
+                return view;
+            }
+
+            @Override
+            public boolean isEnabled(int position) {
+                return getItem(position) != null;
+            }
+        };
+
+        menu.setAdapter(adapter);
+        // Launching through the shortcut's own Result keeps history consistent with shortcuts found via search
+        menu.setOnItemClickListener((a, itemView, position) -> {
+            Object entry = items.get(position);
+            if (entry == appOptions) {
+                appOptions.run();
+            } else {
+                ((ShortcutsResult) entry).launch(context, itemView, queryInterface);
+            }
+        });
+        // Long menus scroll: start from the bottom, where the best shortcuts are
+        menu.getContentView().post(() -> ((ScrollView) menu.getContentView()).fullScroll(View.FOCUS_DOWN));
+        return menu;
+    }
+
+    private static int getShortcutGroup(ShortcutPojo shortcut) {
+        return shortcut.isPinned() ? 2 : shortcut.isDynamic() ? 0 : 1;
+    }
+
+    /**
+     * @return rank by shortcut id, lower is more important
+     */
+    private Map<String, Integer> getShortcutRanks(Context context) {
+        Map<String, Integer> ranks = new HashMap<>();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            try {
+                for (ShortcutInfo info : ShortcutUtil.getShortcuts(context, pojo.packageName)) {
+                    if (info.getUserHandle().equals(pojo.userHandle.getRealHandle())) {
+                        ranks.put(info.getId(), info.getRank());
+                    }
+                }
+            } catch (SecurityException e) {
+                Log.w(TAG, "Unable to get shortcut ranks", e);
+            }
+        }
+        return ranks;
+    }
+
+    private List<ShortcutPojo> getShortcuts(Context context) {
+        List<ShortcutPojo> shortcuts = new ArrayList<>();
+        ShortcutsProvider provider = KissApplication.getApplication(context).getDataHandler().getShortcutsProvider();
+        if (provider == null) {
+            return shortcuts;
+        }
+        // ponytail: linear scan of every shortcut for each displayed row, index by package in the provider if it shows up in profiles
+        for (ShortcutPojo shortcut : provider.getPojos()) {
+            if (shortcut.packageName.equals(pojo.packageName) && shortcut.getUserHandle().getRealHandle().equals(pojo.userHandle.getRealHandle())) {
+                shortcuts.add(shortcut);
+            }
+        }
+        return shortcuts;
     }
 
     @Override
@@ -103,6 +267,20 @@ public class AppResult extends ResultWithTags<AppPojo> {
 
     private String getPackageKey() {
         return pojo.getPackageKey();
+    }
+
+    @Override
+    public ListPopup getPopupMenu(final Context context, final RecordAdapter parent, final View parentView) {
+        List<ShortcutPojo> shortcuts = getShortcuts(context);
+        if (shortcuts.isEmpty()) {
+            return super.getPopupMenu(context, parent, parentView);
+        }
+        // Long press shows shortcuts first, the usual app menu is one tap away
+        return buildShortcutsPopup(context, shortcuts, () -> {
+            ListPopup options = super.getPopupMenu(context, parent, parentView);
+            queryInterface.registerPopup(options);
+            options.show(parentView);
+        });
     }
 
     @Override

@@ -10,7 +10,6 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -49,10 +48,9 @@ public class ShortcutsProvider extends Provider<ShortcutPojo> {
                 private boolean isAnyShortcutVisible(List<ShortcutInfo> shortcuts) {
                     DataHandler dataHandler = KissApplication.getApplication(ShortcutsProvider.this).getDataHandler();
                     Set<String> excludedApps = dataHandler.getExcluded();
-                    Set<String> excludedShortcutApps = dataHandler.getExcludedShortcutApps();
 
                     for (ShortcutInfo shortcutInfo : shortcuts) {
-                        if (ShortcutUtil.isShortcutVisible(ShortcutsProvider.this, shortcutInfo, excludedApps, excludedShortcutApps)) {
+                        if (ShortcutUtil.isShortcutVisible(ShortcutsProvider.this, shortcutInfo, excludedApps)) {
                             return true;
                         }
                     }
@@ -95,8 +93,9 @@ public class ShortcutsProvider extends Provider<ShortcutPojo> {
         Set<String> excludedFavoriteIds = KissApplication.getApplication(this).getDataHandler().getExcludedFavorites();
 
         for (ShortcutPojo pojo : getPojos()) {
+            // only pinned shortcuts are searchable, others are listed in the menu of their app
             // exclude favorites from results
-            if (excludedFavoriteIds.contains(pojo.getFavoriteId())) {
+            if (!pojo.isPinned() || excludedFavoriteIds.contains(pojo.getFavoriteId())) {
                 continue;
             }
 
@@ -113,18 +112,5 @@ public class ShortcutsProvider extends Provider<ShortcutPojo> {
                 return;
             }
         }
-    }
-
-    public List<ShortcutPojo> getPinnedShortcuts() {
-        List<ShortcutPojo> pojos = getPojos();
-        List<ShortcutPojo> records = new ArrayList<>(pojos.size());
-
-        for (ShortcutPojo pojo : pojos) {
-            if (!pojo.isPinned()) continue;
-
-            pojo.relevance = 0;
-            records.add(pojo);
-        }
-        return records;
     }
 }

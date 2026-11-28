@@ -79,6 +79,8 @@ public class DataHandler implements SharedPreferences.OnSharedPreferenceChangeLi
 
         // Monitor changes for service preferences (to automatically start and stop services)
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        // Former shortcut settings, also arriving through imports of old exports: shortcuts can't be turned off anymore
+        prefs.edit().remove("enable-shortcuts").remove(PREF_KEY_EXCLUDED_SHORTCUT_APPS).apply();
         prefs.registerOnSharedPreferenceChangeListener(this);
 
         for (ProviderName providerName : ProviderName.values()) {
@@ -495,7 +497,7 @@ public class DataHandler implements SharedPreferences.OnSharedPreferenceChangeLi
                     pinnedShortcutIds.add(shortcutToPin.getId());
 
                     launcherApps.pinShortcuts(shortcut.packageName, pinnedShortcutIds, shortcutToPin.getUserHandle());
-                    updateShortcut(shortcutToPin, false);
+                    updateShortcut(shortcutToPin);
                     return true;
                 }
             }
@@ -513,6 +515,7 @@ public class DataHandler implements SharedPreferences.OnSharedPreferenceChangeLi
     public boolean unpinShortcut(ShortcutPojo shortcut) {
         if (!shortcut.isOreoShortcut()) {
             removeShortcut(shortcut);
+            return true;
         } else if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
             LauncherApps launcherApps = ContextCompat.getSystemService(context, LauncherApps.class);
             if (shortcut.isOreoShortcut() &&
@@ -540,17 +543,16 @@ public class DataHandler implements SharedPreferences.OnSharedPreferenceChangeLi
     /**
      * Update DB with given {@link ShortcutRecord}.
      *
-     * @param shortcutInfo       the shortcut to update.
-     * @param includePackageName include package name in shortcut name
+     * @param shortcutInfo the shortcut to update.
      * @return true if update was successful
      */
-    public boolean updateShortcut(ShortcutInfo shortcutInfo, boolean includePackageName) {
+    public boolean updateShortcut(ShortcutInfo shortcutInfo) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
             return false;
         }
 
         // Create Pojo
-        ShortcutRecord shortcutRecord = ShortcutUtil.createShortcutRecord(context, shortcutInfo, includePackageName);
+        ShortcutRecord shortcutRecord = ShortcutUtil.createShortcutRecord(context, shortcutInfo, false);
 
         if (shortcutRecord == null) {
             return false;
@@ -647,16 +649,6 @@ public class DataHandler implements SharedPreferences.OnSharedPreferenceChangeLi
         return excludedFavorites;
     }
 
-    @NonNull
-    public Set<String> getExcludedShortcutApps() {
-        Set<String> excluded = PreferenceManager.getDefaultSharedPreferences(context).getStringSet(PREF_KEY_EXCLUDED_SHORTCUT_APPS, null);
-        if (excluded != null) {
-            return new HashSet<>(excluded);
-        } else {
-            return new HashSet<>();
-        }
-    }
-
     /**
      * Settings screens and menus keep the app they were opened with, which a reload may have replaced since:
      * apply the change to the app currently loaded.
@@ -693,17 +685,6 @@ public class DataHandler implements SharedPreferences.OnSharedPreferenceChangeLi
 
         // Exclude shortcuts for this app
         removeShortcuts(app.packageName);
-    }
-
-    /**
-     * Add app as an app which is not allowed to show shortcuts
-     */
-    public void addToExcludedShortcutApps(AppPojo app) {
-        Set<String> excluded = getExcludedShortcutApps();
-        excluded.add(app.packageName);
-        PreferenceManager.getDefaultSharedPreferences(context).edit().putStringSet(PREF_KEY_EXCLUDED_SHORTCUT_APPS, excluded).apply();
-        updateApp(app, a -> a.setExcludedShortcuts(true));
-        reload(new PackageNameFilter(app.packageName), SHORTCUTS);
     }
 
     public void removeFromExcluded(AppPojo app) {
@@ -746,18 +727,6 @@ public class DataHandler implements SharedPreferences.OnSharedPreferenceChangeLi
     }
 
     /**
-     * Remove app from the apps which are not allowed to show shortcuts -
-     * that is to say, this app may show shortcuts
-     */
-    public void removeFromExcludedShortcutApps(AppPojo app) {
-        Set<String> excluded = getExcludedShortcutApps();
-        excluded.remove(app.packageName);
-        PreferenceManager.getDefaultSharedPreferences(context).edit().putStringSet(PREF_KEY_EXCLUDED_SHORTCUT_APPS, excluded).apply();
-        updateApp(app, a -> a.setExcludedShortcuts(false));
-        reload(new PackageNameFilter(app.getPackageName()), SHORTCUTS);
-    }
-
-    /**
      * Return all applications (including excluded)
      *
      * @return pojos for all applications
@@ -777,17 +746,6 @@ public class DataHandler implements SharedPreferences.OnSharedPreferenceChangeLi
     public List<AppPojo> getApplicationsWithoutExcluded() {
         AppProvider appProvider = getAppProvider();
         return appProvider != null ? appProvider.getAllAppsWithoutExcluded() : null;
-    }
-
-    /**
-     * Return all pinned shortcuts
-     *
-     * @return pojos for all pinned shortcuts
-     */
-    @Nullable
-    public List<ShortcutPojo> getPinnedShortcuts() {
-        ShortcutsProvider shortcutsProvider = getShortcutsProvider();
-        return shortcutsProvider != null ? shortcutsProvider.getPinnedShortcuts() : null;
     }
 
     @Nullable
