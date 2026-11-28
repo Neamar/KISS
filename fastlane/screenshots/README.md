@@ -7,6 +7,9 @@ Two steps:
    into `../metadata/android/<locale>/images/phoneScreenshots/`, for every locale with all captions translated.
    Locales without them fall back to en-US.
 
+Keep screenshots named `<id>.png`: F-Droid never deletes a screenshot removed from the repository
+(https://gitlab.com/fdroid/fdroidserver/-/work_items/490), and Play keeps a locale's screenshots when it has none to upload.
+
 Only step 2 is needed to change or translate a caption.
 
 ## Emulator
