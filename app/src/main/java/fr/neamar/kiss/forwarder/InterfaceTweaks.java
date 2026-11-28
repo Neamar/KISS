@@ -12,6 +12,8 @@ import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.content.res.TypedArray;
 import android.graphics.Color;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.InsetDrawable;
 import android.os.Build;
 import android.view.View;
 import android.view.ViewGroup;
@@ -183,6 +185,17 @@ public class InterfaceTweaks extends Forwarder {
 
         if (prefs.getBoolean("pref-hide-search-bar-hint", false)) {
             mainActivity.searchEditText.setHint("");
+        }
+
+        // Shift the separator by the icon slot, so it follows result size and hidden icons
+        Drawable divider = mainActivity.list.getDivider();
+        if (divider != null) {
+            TypedArray a = mainActivity.obtainStyledAttributes(new int[]{R.attr.resultIconSize});
+            int iconSize = a.getDimensionPixelSize(0, 0);
+            a.recycle();
+            int dividerHeight = mainActivity.list.getDividerHeight();
+            mainActivity.list.setDivider(new InsetDrawable(divider, iconSize, 0, 0, 0));
+            mainActivity.list.setDividerHeight(dividerHeight);
         }
 
         if (prefs.getBoolean("large-result-list-margins", false)) {
