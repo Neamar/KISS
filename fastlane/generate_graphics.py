@@ -15,6 +15,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+from PIL import ImageFont
 from xml.sax.saxutils import escape
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -34,12 +35,24 @@ def read_text(locale, name):
 
 
 def caption_size(caption):
-    """Font size keeping a caption on two lines above the phone.
-    shortcut: estimated from the length (40 characters fit at 84px), measure the text if a script wraps differently."""
-    return min(84, 84 * 40 // max(len(caption), 1))
+    """Largest font size (84px at most) keeping a caption on two lines of the 960px text box, with the font Inkscape renders it with."""
+    font_file = subprocess.run(['fc-match', '-f', '%{file}', 'Noto Sans:bold'], check=True, capture_output=True, text=True).stdout
+    for size in range(84, 40, -2):
+        font = ImageFont.truetype(font_file, size)
+        lines = ['']
+        for word in caption.split():
+            line = (lines[-1] + ' ' + word).strip()
+            if font.getlength(line) <= 920:  # margin: Inkscape wraps slightly earlier
+                lines[-1] = line
+            else:
+                lines.append(word)
+        if len(lines) <= 2:
+            return size
+    return size
 
 
-assert caption_size('Call or text without opening an app') == 84 and caption_size('x' * 80) == 42
+assert caption_size('Call or text without opening an app') == 84
+assert caption_size('Calculatrice et recherche web incluses') < 84
 
 
 def build_image(template_path, out_path, values, locale):
