@@ -97,32 +97,14 @@ public class AppResult extends ResultWithTags<AppPojo> {
         }
 
         displayNotificationDot(context, view, false);
-        displayShortcutsButton(context, view);
 
         return view;
     }
 
-    private void displayShortcutsButton(Context context, View view) {
-        View button = view.findViewById(R.id.item_app_action_shortcuts);
-        List<ShortcutPojo> shortcuts = getShortcuts(context);
-        if (shortcuts.isEmpty()) {
-            button.setVisibility(View.GONE);
-            button.setOnClickListener(null);
-            return;
-        }
-
-        button.setVisibility(View.VISIBLE);
-        button.setOnClickListener(v -> {
-            ListPopup menu = buildShortcutsPopup(context, shortcuts, null);
-            queryInterface.registerPopup(menu);
-            menu.show(v);
-        });
-    }
-
     /**
-     * @param appOptions when not null, adds an "App options" entry last, which runs it
+     * @param appOptions run by the "App options" entry, last in the menu
      */
-    private ListPopup buildShortcutsPopup(Context context, List<ShortcutPojo> shortcuts, @Nullable Runnable appOptions) {
+    private ListPopup buildShortcutsPopup(Context context, List<ShortcutPojo> shortcuts, Runnable appOptions) {
         Map<String, Integer> ranks = getShortcutRanks(context);
         List<ShortcutPojo> sorted = new ArrayList<>(shortcuts);
         // Dynamic, then static, then pinned shortcuts, and best rank last within each group: the menu opens upward, so the bottom is closest to the finger
@@ -139,10 +121,8 @@ public class AppResult extends ResultWithTags<AppPojo> {
             items.add(new ShortcutsResult(shortcut, pojo));
             previous = shortcut;
         }
-        if (appOptions != null) {
-            items.add(null);
-            items.add(appOptions);
-        }
+        items.add(null);
+        items.add(appOptions);
 
         ListPopup menu = new ListPopup(context);
         DataHandler dataHandler = KissApplication.getApplication(context).getDataHandler();
@@ -239,7 +219,6 @@ public class AppResult extends ResultWithTags<AppPojo> {
         if (provider == null) {
             return shortcuts;
         }
-        // ponytail: linear scan of every shortcut for each displayed row, index by package in the provider if it shows up in profiles
         for (ShortcutPojo shortcut : provider.getPojos()) {
             if (shortcut.packageName.equals(pojo.packageName) && shortcut.getUserHandle().getRealHandle().equals(pojo.userHandle.getRealHandle())) {
                 shortcuts.add(shortcut);
