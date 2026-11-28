@@ -21,8 +21,8 @@ SERIAL = os.environ.get('ANDROID_SERIAL', 'emulator-5600')
 ADB = os.path.expanduser('~/Android/Sdk/platform-tools/adb')
 HERE = os.path.dirname(os.path.abspath(__file__))
 RAW = os.path.join(HERE, '..', 'graphic_templates', 'raw')
-# Licensed wallpapers (Freepik), not redistributable: kept out of the repo
-WALLPAPERS = os.path.expanduser(os.environ.get('KISS_WALLPAPERS', '~/Downloads/wp'))
+# Licensed wallpapers (Freepik), not redistributable: in the git-ignored design/ folder at the repository root
+WALLPAPERS = os.path.expanduser(os.environ.get('KISS_WALLPAPERS', os.path.join(HERE, '..', '..', 'design')))
 KISS = 'fr.neamar.kiss'
 PREFS = '/data/data/%s/shared_prefs/%s_preferences.xml' % (KISS, KISS)
 AVATARS = os.path.join(WALLPAPERS, 'avatars')
@@ -278,7 +278,9 @@ def write_prefs(overrides):
     adb('push', f.name, '/data/local/tmp/kiss_prefs.xml')
     os.unlink(f.name)
     owner = sh('stat -c %U:%G /data/data/' + KISS).strip()
-    sh('cp /data/local/tmp/kiss_prefs.xml %s && chown %s %s && chmod 660 %s && restorecon %s' % (PREFS, owner, PREFS, PREFS, PREFS))
+    # As the home app, KISS restarts right after the first force-stop, with the old preferences in memory: stop it again
+    sh('cp /data/local/tmp/kiss_prefs.xml %s && chown %s %s && chmod 660 %s && restorecon %s && am force-stop %s'
+       % (PREFS, owner, PREFS, PREFS, PREFS, KISS))
 
 
 def start_kiss(prefs=None):

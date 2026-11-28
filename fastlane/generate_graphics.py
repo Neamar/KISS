@@ -33,6 +33,15 @@ def read_text(locale, name):
     raise FileNotFoundError('%s.txt missing in %s and en-US' % (name, locale))
 
 
+def caption_size(caption):
+    """Font size keeping a caption on two lines above the phone.
+    shortcut: estimated from the length (40 characters fit at 84px), measure the text if a script wraps differently."""
+    return min(84, 84 * 40 // max(len(caption), 1))
+
+
+assert caption_size('Call or text without opening an app') == 84 and caption_size('x' * 80) == 42
+
+
 def build_image(template_path, out_path, values, locale):
     with open(template_path) as f:
         svg = f.read()
@@ -65,5 +74,6 @@ for locale in [l for l in locales if l in (sys.argv[1:] or locales)]:
         continue
     os.makedirs(screenshots_dir)
     for screenshot_id, raw in zip(ids, raw_screenshots):
+        caption = read_text(locale, 'screenshot_' + screenshot_id)
         build_image(os.path.join(TEMPLATES, 'phoneScreenshot.svg'), os.path.join(screenshots_dir, screenshot_id + '.png'),
-                    {'screenshot.text': read_text(locale, 'screenshot_' + screenshot_id), 'screenshot.image': raw}, locale)
+                    {'screenshot.text': caption, 'screenshot.fontsize': str(caption_size(caption)), 'screenshot.image': raw}, locale)

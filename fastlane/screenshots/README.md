@@ -26,7 +26,8 @@ and Arcticons (F-Droid) for the icon pack and the clock widget. No need to sign 
 ## Wallpapers and avatars
 
 Freepik licensed files, which can't be redistributed: they are not in this repository.
-`capture.py` reads them from `~/Downloads/wp` (or `$KISS_WALLPAPERS`), avatars from its `avatars/` subfolder,
+`capture.py` reads them from `design/` at the repository root (or `$KISS_WALLPAPERS`), kept out of git
+(`echo /design/ >> .git/info/exclude`), avatars from its `avatars/` subfolder,
 named after the contacts listed in `capture.py`. Any image works: missing avatars are skipped.
 
 ## Running
