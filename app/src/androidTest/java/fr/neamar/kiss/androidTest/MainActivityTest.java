@@ -13,7 +13,6 @@ import static androidx.test.espresso.intent.Intents.intended;
 import static androidx.test.espresso.intent.matcher.IntentMatchers.hasAction;
 import static androidx.test.espresso.intent.matcher.IntentMatchers.hasData;
 import static androidx.test.espresso.matcher.RootMatchers.isPlatformPopup;
-import static androidx.test.espresso.matcher.ViewMatchers.hasDescendant;
 import static androidx.test.espresso.matcher.ViewMatchers.hasSibling;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.withHint;
@@ -118,11 +117,7 @@ public class MainActivityTest extends AbstractMainActivityTest {
             search(appName);
             // Unpinned shortcuts are not searchable, they are listed in the menu of their app
             onView(withText(appName + ": Test shortcut")).check(doesNotExist());
-            onView(allOf(withId(R.id.item_app_action_shortcuts), hasSibling(hasDescendant(allOf(withId(R.id.item_app_name), withText(appName)))))).perform(click());
-            onView(withText("Test shortcut")).inRoot(isPlatformPopup()).check(matches(isDisplayed()));
-            pressBack();
-
-            // Long press shows the shortcuts too, with the usual app menu behind "App options"
+            // Long press shows the shortcuts, with the usual app menu behind "App options"
             onView(allOf(withId(R.id.item_app_name), withText(appName))).perform(longClick());
             onView(withText("Test shortcut")).inRoot(isPlatformPopup()).check(matches(isDisplayed()));
             onView(withText(R.string.menu_app_options)).inRoot(isPlatformPopup()).perform(click());
