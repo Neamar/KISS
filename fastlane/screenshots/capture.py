@@ -364,9 +364,9 @@ def shot_6():
 
 
 def shot_7():
-    """No ads. No tracking. No Internet permission. Rows are drawn on top by the template."""
+    """Private by design: KISS's first-launch screen (empty history), whose middle row is about privacy."""
     set_wallpaper('nature-phone-wallpaper-background-blue-hour-from-car-window.jpg', dim=MOUNTAIN_DIM)
-    start_kiss({'history-hide': True, 'enable-favorites-bar': False})
+    start_kiss()
 
 
 SHOTS = {str(i): f for i, f in enumerate([shot_1, shot_2, shot_3, shot_4, shot_5, shot_6, shot_7], 1)}

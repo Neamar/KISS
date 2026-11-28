@@ -2,7 +2,7 @@
 Renders localized store graphics with Inkscape:
 - featureGraphic.png: graphic_templates/featureGraphic.svg with the locale's short description,
 - phoneScreenshots/<id>.png: each raw capture graphic_templates/raw/<id>.png (see screenshots/capture.py)
-  framed by graphic_templates/phoneScreenshot.svg (or phoneScreenshots/<id>.svg), captioned with screenshot_<id>.txt.
+  framed by graphic_templates/phoneScreenshot.svg, captioned with screenshot_<id>.txt.
 
 Every t:<name> placeholder in a template is replaced by the locale's <name>.txt (en-US as fallback),
 except t:screenshot.text (screenshot_<id>.txt) and t:screenshot.image (the raw capture).
@@ -65,8 +65,5 @@ for locale in [l for l in locales if l in (sys.argv[1:] or locales)]:
         continue
     os.makedirs(screenshots_dir)
     for screenshot_id, raw in zip(ids, raw_screenshots):
-        template = os.path.join(TEMPLATES, 'phoneScreenshots', screenshot_id + '.svg')
-        if not os.path.exists(template):
-            template = os.path.join(TEMPLATES, 'phoneScreenshot.svg')
-        build_image(template, os.path.join(screenshots_dir, screenshot_id + '.png'),
+        build_image(os.path.join(TEMPLATES, 'phoneScreenshot.svg'), os.path.join(screenshots_dir, screenshot_id + '.png'),
                     {'screenshot.text': read_text(locale, 'screenshot_' + screenshot_id), 'screenshot.image': raw}, locale)
