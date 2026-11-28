@@ -83,9 +83,12 @@ public class ContactsResult extends CallResult<ContactsPojo> {
         TextView contactPhone = view.findViewById(R.id.item_contact_phone);
         if (!TextUtils.isEmpty(pojo.phone)) {
             contactPhone.setVisibility(View.VISIBLE);
+            // phone numbers read left-to-right even in RTL locales, or their digit groups get reversed
+            contactPhone.setTextDirection(View.TEXT_DIRECTION_LTR);
             displayHighlighted(pojo.normalizedPhone, pojo.phone, fuzzyScore, contactPhone, context);
         } else if (pojo.getContactData() != null && !TextUtils.isEmpty(pojo.getContactData().getIdentifier())) {
             contactPhone.setVisibility(View.VISIBLE);
+            contactPhone.setTextDirection(View.TEXT_DIRECTION_LOCALE);
             displayHighlighted(pojo.getContactData().getNormalizedIdentifier(), pojo.getContactData().getIdentifier(), fuzzyScore, contactPhone, context);
         } else {
             contactPhone.setVisibility(View.GONE);
