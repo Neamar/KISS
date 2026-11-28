@@ -11,6 +11,8 @@ import android.widget.ArrayAdapter;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.core.text.BidiFormatter;
+import androidx.core.text.TextDirectionHeuristicsCompat;
 
 import java.util.Collections;
 import java.util.List;
@@ -39,7 +41,8 @@ public class PhoneResult extends CallResult<PhonePojo> {
             view = inflateFromId(context, R.layout.item_phone, parent);
 
         TextView phoneText = view.findViewById(R.id.item_phone_text);
-        String text = context.getString(R.string.ui_item_phone, pojo.phone);
+        // keep the number left-to-right inside RTL sentences, or its digit groups get reversed
+        String text = context.getString(R.string.ui_item_phone, BidiFormatter.getInstance().unicodeWrap(pojo.phone, TextDirectionHeuristicsCompat.LTR));
         int pos = text.indexOf(pojo.phone);
         int len = pojo.phone.length();
         displayHighlighted(text, Collections.singletonList(new Pair<>(pos, pos + len)), phoneText, context);
