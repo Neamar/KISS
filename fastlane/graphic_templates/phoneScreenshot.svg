@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Play Store screenshot: translated caption (t:screenshot.text) above a raw capture (t:screenshot.image).
+     Rendered by generate_graphics.py. -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1080" height="2160" viewBox="0 0 1080 2160">
+  <defs>
+    <filter id="blur" x="0" y="0" width="1" height="1"><feGaussianBlur stdDeviation="60" edgeMode="duplicate"/></filter>
+    <filter id="shadow" x="-20%" y="-10%" width="140%" height="120%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="24"/>
+      <feOffset dy="16"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.45"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <clipPath id="screen"><rect x="165" y="418" width="750" height="1667" rx="44"/></clipPath>
+  </defs>
+  <!-- Background: the capture itself, blurred and darkened, so it matches each wallpaper and keeps the caption readable -->
+  <image x="-200" y="-200" width="1480" height="2560" preserveAspectRatio="xMidYMid slice" filter="url(#blur)" xlink:href="t:screenshot.image"/>
+  <rect width="1080" height="2160" fill="#000000" opacity="0.35"/>
+  <text x="540" y="200" font-family="Noto Sans" font-weight="bold" font-size="t:screenshot.fontsize" fill="#ffffff" text-anchor="middle"
+        style="inline-size:960px;line-height:1.15">t:screenshot.text</text>
+  <rect x="147" y="400" width="786" height="1703" rx="62" fill="#111111" filter="url(#shadow)"/>
+  <image x="165" y="418" width="750" height="1667" preserveAspectRatio="xMidYMid slice" clip-path="url(#screen)" xlink:href="t:screenshot.image"/>
+</svg>
