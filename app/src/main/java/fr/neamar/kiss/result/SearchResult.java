@@ -20,6 +20,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.text.BidiFormatter;
 
 import java.io.UnsupportedEncodingException;
 import java.net.URLEncoder;
@@ -64,17 +65,19 @@ public class SearchResult extends Result<SearchPojo> {
             this.setAsyncDrawable(image);
         }
 
+        // isolate the query so it keeps its own direction inside the translated sentence (e.g. "+33…" in Arabic)
+        BidiFormatter bidi = BidiFormatter.getInstance();
         String text;
         int pos;
         int len;
         switch (pojo.type) {
             case URL_QUERY:
-                text = context.getString(R.string.ui_item_visit, this.pojo.getName());
+                text = context.getString(R.string.ui_item_visit, bidi.unicodeWrap(this.pojo.getName()));
                 pos = text.indexOf(this.pojo.getName());
                 len = this.pojo.getName().length();
                 break;
             case SEARCH_QUERY:
-                text = context.getString(R.string.ui_item_search, this.pojo.getName(), pojo.query);
+                text = context.getString(R.string.ui_item_search, this.pojo.getName(), bidi.unicodeWrap(pojo.query));
                 pos = text.indexOf(pojo.query);
                 len = pojo.query.length();
                 break;
@@ -90,7 +93,7 @@ public class SearchResult extends Result<SearchPojo> {
                 len = elapsedTime.length();
                 break;
             case URI_QUERY:
-                text = context.getString(R.string.ui_item_open, this.pojo.query);
+                text = context.getString(R.string.ui_item_open, bidi.unicodeWrap(this.pojo.query));
                 pos = text.indexOf(pojo.query);
                 len = pojo.query.length();
                 break;
