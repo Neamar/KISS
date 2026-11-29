@@ -1,10 +1,13 @@
 package fr.neamar.kiss.pojo;
 
+import java.util.Comparator;
+import java.util.Objects;
+
 import fr.neamar.kiss.normalizer.StringNormalizer;
 import fr.neamar.kiss.utils.UserHandle;
 import fr.neamar.kiss.utils.fuzzy.MatchInfo;
 
-public abstract class Pojo {
+public abstract class Pojo implements Comparable<Pojo> {
     // Globally unique ID.
     // Usually starts with provider scheme, e.g. "app://" or "contact://" to
     // ensure unique constraint
@@ -106,4 +109,26 @@ public abstract class Pojo {
         return StringNormalizer.normalizeWithResult(name, false);
     }
 
+    @Override
+    public int compareTo(Pojo that) {
+        if (this.normalizedName != null && that.normalizedName != null) {
+            int result = this.normalizedName.compareTo(that.normalizedName);
+            if (result != 0) {
+                return result;
+            }
+        }
+
+        int result = Objects.compare(this.getName(), that.getName(), Comparator.nullsLast(String::compareTo));
+        if (result != 0) {
+            return result;
+        }
+
+        result = Objects.compare(this.getUserHandle(), that.getUserHandle(), Comparator.nullsLast(UserHandle::compareTo));
+        if (result != 0) {
+            return result;
+        }
+
+        // for stable sorting when pojos are equal
+        return Objects.compare(this.id, that.id, Comparator.nullsLast(String::compareTo));
+    }
 }

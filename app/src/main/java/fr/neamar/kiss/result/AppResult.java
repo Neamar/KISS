@@ -109,7 +109,8 @@ public class AppResult extends ResultWithTags<AppPojo> {
         List<ShortcutPojo> sorted = new ArrayList<>(shortcuts);
         // Dynamic, then static, then pinned shortcuts, and best rank last within each group: the menu opens upward, so the bottom is closest to the finger
         sorted.sort(Comparator.comparing(AppResult::getShortcutGroup)
-                .thenComparing(shortcut -> ranks.getOrDefault(shortcut.getOreoId(), 0), Comparator.reverseOrder()));
+                .thenComparing(shortcut -> ranks.getOrDefault(shortcut.getOreoId(), 0), Comparator.reverseOrder())
+                .thenComparing(ShortcutPojo::compareTo));
 
         // Items are ShortcutsResult, null for the divider between groups, or the appOptions Runnable
         List<Object> items = new ArrayList<>();
