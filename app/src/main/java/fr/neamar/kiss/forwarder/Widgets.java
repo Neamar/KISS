@@ -232,7 +232,10 @@ class Widgets extends Forwarder {
             return;
         }
 
-        mAppWidgetHost.stopListening();
+        // skip the binder call when this host never started listening (e.g. from onCreate), see #2866
+        if (listeningInstance.get() == this) {
+            mAppWidgetHost.stopListening();
+        }
 
         // remove empty list view when using widgets, this would block touches on the widget
         mainActivity.emptyListView.setVisibility(View.GONE);
