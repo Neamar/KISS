@@ -272,6 +272,17 @@ public class DataHandler implements SharedPreferences.OnSharedPreferenceChangeLi
         this.context.bindService(intent, new ServiceConnection() {
             @Override
             public void onServiceConnected(ComponentName className, IBinder service) {
+                // Some devices hand back a binder that isn't ours (#2862): drop this provider instead of crash-looping
+                if (!(service instanceof Provider<?>.LocalBinder)) {
+                    Log.e(TAG, "Unexpected binder for " + name + ": " + service);
+                    context.unbindService(this);
+                    if (providers.get(name) == entry) {
+                        providers.remove(name);
+                        notifyMainActivity(MainActivity.LOAD_OVER);
+                    }
+                    return;
+                }
+
                 // We've bound to LocalService, cast the IBinder and get LocalService instance
                 Provider<?>.LocalBinder binder = (Provider<?>.LocalBinder) service;
 
