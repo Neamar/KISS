@@ -14,7 +14,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.RequiresApi;
 
 import java.lang.ref.WeakReference;
-import java.util.Objects;
 
 import fr.neamar.kiss.DataHandler;
 import fr.neamar.kiss.KissApplication;
@@ -36,8 +35,9 @@ public class SaveSingleOreoShortcutAsync extends AsyncTask<Void, Integer, Shortc
 
     @Override
     protected ShortcutInfo doInBackground(Void... voids) {
-        final LauncherApps.PinItemRequest pinItemRequest = Objects.requireNonNull(intent.getParcelableExtra(LauncherApps.EXTRA_PIN_ITEM_REQUEST));
-        final ShortcutInfo shortcutInfo = pinItemRequest.getShortcutInfo();
+        final LauncherApps.PinItemRequest pinItemRequest = intent.getParcelableExtra(LauncherApps.EXTRA_PIN_ITEM_REQUEST);
+        // MainActivity is exported: some apps send CONFIRM_PIN_SHORTCUT without a pin request
+        final ShortcutInfo shortcutInfo = pinItemRequest == null ? null : pinItemRequest.getShortcutInfo();
 
         if (shortcutInfo == null) {
             cancel(true);

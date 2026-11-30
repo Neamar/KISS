@@ -64,7 +64,7 @@ public class NotificationListener extends NotificationListenerService {
                 notificationsByPackage.put(packageKey, new HashSet<>());
             }
 
-            notificationsByPackage.get(packageKey).add(Integer.toString(sbn.getId()));
+            notificationsByPackage.get(packageKey).add(sbn.getKey());
         }
 
         // And synchronise this map with our SharedPreferences
@@ -122,7 +122,7 @@ public class NotificationListener extends NotificationListenerService {
 
         String packageKey = getPackageKey(sbn);
         Set<String> currentNotifications = getCurrentNotificationsForPackage(packageKey);
-        if (currentNotifications.add(Integer.toString(sbn.getId()))) {
+        if (currentNotifications.add(sbn.getKey())) {
             SharedPreferences.Editor editor = prefs.edit();
             editor.putStringSet(packageKey, currentNotifications);
             editor.apply();
@@ -155,7 +155,7 @@ public class NotificationListener extends NotificationListenerService {
 
         Set<String> currentNotifications = getCurrentNotificationsForPackage(packageKey);
 
-        if (currentNotifications.remove(Integer.toString(sbn.getId()))) {
+        if (currentNotifications.remove(sbn.getKey())) {
             SharedPreferences.Editor editor = prefs.edit();
             if (currentNotifications.isEmpty()) {
                 // Clean up!
