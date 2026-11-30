@@ -10,6 +10,7 @@ import androidx.preference.ListPreference;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import fr.neamar.kiss.R;
 import fr.neamar.kiss.utils.MimeTypeUtils;
@@ -46,7 +47,12 @@ public class ContactActionPreference extends ListPreference {
         entries.add(getContext().getString(R.string.contact_action_none));
         entryValues.add(MimeTypeUtils.CONTACT_ACTION_NONE);
 
-        Map<String, String> labels = MimeTypeUtils.getContactActionLabels(getContext(), MimeTypeUtils.getSupportedMimeTypes(getContext()));
+        // Querying the contacts provider here runs on the main thread, only do it when contacts haven't been loaded yet
+        Set<String> mimeTypes = MimeTypeUtils.getLastSupportedMimeTypes();
+        if (mimeTypes.isEmpty()) {
+            mimeTypes = MimeTypeUtils.getSupportedMimeTypes(getContext());
+        }
+        Map<String, String> labels = MimeTypeUtils.getContactActionLabels(getContext(), mimeTypes);
         for (Map.Entry<String, String> label : labels.entrySet()) {
             entries.add(label.getValue());
             entryValues.add(label.getKey());

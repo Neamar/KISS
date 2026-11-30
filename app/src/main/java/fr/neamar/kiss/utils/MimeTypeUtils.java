@@ -58,7 +58,17 @@ public class MimeTypeUtils {
     // Setting from before contact actions, when contacts from other apps were shown as separate results
     public static final String SELECTED_MIME_TYPES_KEY = "selected-contact-mime-types";
 
+    // Result of the last contacts load, so settings don't have to query the contacts provider on the main thread
+    private static volatile Set<String> lastSupportedMimeTypes = emptySet();
+
     private MimeTypeUtils() {
+    }
+
+    /**
+     * @return supported mime types found when contacts were last loaded, without querying the contacts provider
+     */
+    public static Set<String> getLastSupportedMimeTypes() {
+        return lastSupportedMimeTypes;
     }
 
     /**
@@ -99,6 +109,7 @@ public class MimeTypeUtils {
         long end = System.currentTimeMillis();
         Log.i(TAG, (end - start) + " milliseconds to load " + mimeTypes.size() + " supported mime types");
 
+        lastSupportedMimeTypes = mimeTypes;
         return mimeTypes;
     }
 
