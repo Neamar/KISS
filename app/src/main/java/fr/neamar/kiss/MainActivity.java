@@ -949,6 +949,10 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
 
     @Override
     public void showDialog(DialogFragment dialog) {
+        // A popup click can be handled after the activity was stopped or destroyed (#2863)
+        if (getSupportFragmentManager().isStateSaved()) {
+            return;
+        }
         final View resultLayout = findViewById(R.id.resultLayout);
         if (dialog instanceof CustomIconDialog) {
             // We assume the mResultLayout was visible

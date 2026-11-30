@@ -30,14 +30,18 @@ import android.content.pm.ShortcutInfo;
 import android.content.pm.ShortcutManager;
 import android.os.Build;
 
+import androidx.lifecycle.Lifecycle;
 import androidx.preference.PreferenceManager;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.filters.LargeTest;
+import androidx.test.platform.app.InstrumentationRegistry;
 
 import org.junit.Test;
 
 import java.util.Collections;
+import java.util.concurrent.atomic.AtomicReference;
 
+import fr.neamar.kiss.CustomIconDialog;
 import fr.neamar.kiss.KissApplication;
 import fr.neamar.kiss.MainActivity;
 import fr.neamar.kiss.R;
@@ -221,5 +225,14 @@ public class MainActivityTest extends AbstractMainActivityTest {
         onView(withId(R.id.whiteLauncherButton)).perform(click());
 
         onView(withId(R.id.searchEditText)).check(matches(withText("")));
+    }
+
+    // A popup click can be handled after the activity was destroyed (#2863)
+    @Test
+    public void testCustomIconDialogAfterDestroyDoesNotCrash() {
+        AtomicReference<MainActivity> destroyed = new AtomicReference<>();
+        scenario.onActivity(destroyed::set);
+        scenario.moveToState(Lifecycle.State.DESTROYED);
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> destroyed.get().showDialog(new CustomIconDialog()));
     }
 }
