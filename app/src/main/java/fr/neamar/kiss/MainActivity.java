@@ -673,6 +673,12 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
                 && PointF.length(ev.getRawX() - hideKeyboardTouchStart.x, ev.getRawY() - hideKeyboardTouchStart.y) > ViewConfiguration.get(this).getScaledTouchSlop()) {
             hideKeyboardTouchStart = null;
             hideKeyboard();
+        } else if (ev.getAction() == MotionEvent.ACTION_UP && hideKeyboardTouchStart != null) {
+            hideKeyboardTouchStart = null;
+            // A tap hides the keyboard on release, a long press keeps it so its popup stays anchored
+            if (ev.getEventTime() - ev.getDownTime() < ViewConfiguration.getLongPressTimeout()) {
+                hideKeyboard();
+            }
         }
         if (mPopup != null && ev.getActionMasked() == MotionEvent.ACTION_DOWN) {
             dismissPopup();
