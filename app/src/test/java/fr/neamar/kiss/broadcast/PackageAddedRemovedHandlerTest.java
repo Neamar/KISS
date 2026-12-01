@@ -40,4 +40,10 @@ class PackageAddedRemovedHandlerTest {
     void ignoresPackagesSharingAPrefix() {
         assertThat(replaced(List.of("app://org.mozilla.focus/Main", "contact://12"), "app://org.mozilla/New"), nullValue());
     }
+
+    @Test
+    void favoriteIdsOfOtherTypes() {
+        // favorites mix all pojo types, and end with an empty id
+        assertThat(replaced(List.of("contact://12", "shortcut://x", "app://com.duolingo/Old", ""), "app://com.duolingo/New"), equalTo("app://com.duolingo/Old"));
+    }
 }
