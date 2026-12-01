@@ -25,6 +25,7 @@ import androidx.annotation.StyleableRes;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsAnimationCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.preference.PreferenceManager;
 
@@ -148,12 +149,60 @@ public class InterfaceTweaks extends Forwarder {
      */
     public static void applySystemBarInsets(View view, View topView) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-            ViewCompat.setOnApplyWindowInsetsListener(view, (v, insets) -> {
-                Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.ime());
-                v.setPadding(systemBars.left, 0, systemBars.right, systemBars.bottom);
-                topView.setPadding(topView.getPaddingLeft(), systemBars.top, topView.getPaddingRight(), topView.getPaddingBottom());
-                return WindowInsetsCompat.CONSUMED;
-            });
+            InsetsPadding insetsPadding = new InsetsPadding(view, topView);
+            ViewCompat.setOnApplyWindowInsetsListener(view, insetsPadding);
+            ViewCompat.setWindowInsetsAnimationCallback(view, insetsPadding);
+        }
+    }
+
+    /**
+     * Applies the system bars and keyboard insets as padding, following the keyboard while it slides in or out
+     * instead of jumping to its final position when the animation starts.
+     */
+    private static class InsetsPadding extends WindowInsetsAnimationCompat.Callback implements androidx.core.view.OnApplyWindowInsetsListener {
+        private static final int TYPES = WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.ime();
+        private final View view;
+        private final View topView;
+        private boolean keyboardAnimating = false;
+
+        InsetsPadding(View view, View topView) {
+            super(DISPATCH_MODE_STOP);
+            this.view = view;
+            this.topView = topView;
+        }
+
+        @NonNull
+        @Override
+        public WindowInsetsCompat onApplyWindowInsets(@NonNull View v, @NonNull WindowInsetsCompat insets) {
+            Insets systemBars = insets.getInsets(TYPES);
+            // While the keyboard animates, the bottom padding is driven by onProgress() instead of the end state
+            v.setPadding(systemBars.left, 0, systemBars.right, keyboardAnimating ? v.getPaddingBottom() : systemBars.bottom);
+            topView.setPadding(topView.getPaddingLeft(), systemBars.top, topView.getPaddingRight(), topView.getPaddingBottom());
+            return WindowInsetsCompat.CONSUMED;
+        }
+
+        @Override
+        public void onPrepare(@NonNull WindowInsetsAnimationCompat animation) {
+            if ((animation.getTypeMask() & WindowInsetsCompat.Type.ime()) != 0) {
+                keyboardAnimating = true;
+            }
+        }
+
+        @NonNull
+        @Override
+        public WindowInsetsCompat onProgress(@NonNull WindowInsetsCompat insets, @NonNull List<WindowInsetsAnimationCompat> runningAnimations) {
+            if (keyboardAnimating) {
+                view.setPadding(view.getPaddingLeft(), view.getPaddingTop(), view.getPaddingRight(), insets.getInsets(TYPES).bottom);
+            }
+            return insets;
+        }
+
+        @Override
+        public void onEnd(@NonNull WindowInsetsAnimationCompat animation) {
+            if ((animation.getTypeMask() & WindowInsetsCompat.Type.ime()) != 0) {
+                keyboardAnimating = false;
+                ViewCompat.requestApplyInsets(view);
+            }
         }
     }
 
