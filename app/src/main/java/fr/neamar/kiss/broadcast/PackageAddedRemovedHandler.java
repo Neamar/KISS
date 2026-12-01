@@ -19,6 +19,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 
+import fr.neamar.kiss.DataHandler;
 import fr.neamar.kiss.KissApplication;
 import fr.neamar.kiss.db.DBHelper;
 import fr.neamar.kiss.loader.PackageNameFilter;
@@ -84,7 +85,7 @@ public class PackageAddedRemovedHandler extends BroadcastReceiver {
 
     /**
      * Apps letting users pick their icon (Firefox, Signal...) do it by switching to another launcher activity (#2603).
-     * Keep tags and custom name of the previous activity.
+     * Keep tags, favorite and custom name of the previous activity.
      */
     private static void moveDataOfReplacedActivity(Context ctx, String packageName, UserHandle user) {
         LauncherApps launcherApps = ContextCompat.getSystemService(ctx, LauncherApps.class);
@@ -100,6 +101,13 @@ public class PackageAddedRemovedHandler extends BroadcastReceiver {
         String oldId = getReplacedKey(DBHelper.loadTags(ctx).keySet(), id, "app://".length(), '/');
         if (oldId != null) {
             KissApplication.getApplication(ctx).getDataHandler().getTagsHandler().moveTags(oldId, id);
+        }
+
+        // favorites are stored by activity id, the app would vanish from the favorites bar until the old activity comes back
+        DataHandler dataHandler = KissApplication.getApplication(ctx).getDataHandler();
+        String oldFavoriteId = getReplacedKey(dataHandler.getFavoriteIds(), id, "app://".length(), '/');
+        if (oldFavoriteId != null) {
+            dataHandler.moveFavorite(oldFavoriteId, id);
         }
 
         String componentName = AppPojo.getComponentName(packageName, activityName, user);

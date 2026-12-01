@@ -783,7 +783,7 @@ public class DataHandler implements SharedPreferences.OnSharedPreferenceChangeLi
     /**
      * @return list with favorite ids
      */
-    private List<String> getFavoriteIds() {
+    public List<String> getFavoriteIds() {
         String favoriteIds = PreferenceManager.getDefaultSharedPreferences(this.context).
                 getString("favorite-apps-list", "");
         return new ArrayList<>(Arrays.asList(favoriteIds.split(";")));
@@ -860,6 +860,20 @@ public class DataHandler implements SharedPreferences.OnSharedPreferenceChangeLi
         }
 
         favoriteIds.add(id);
+        setFavoriteIds(favoriteIds);
+    }
+
+    /**
+     * Replace a favorite id, keeping its position
+     */
+    public void moveFavorite(String oldId, String newId) {
+        List<String> favoriteIds = getFavoriteIds();
+        int index = favoriteIds.indexOf(oldId);
+        if (index == -1) {
+            return;
+        }
+
+        favoriteIds.set(index, newId);
         setFavoriteIds(favoriteIds);
     }
 
