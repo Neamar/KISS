@@ -60,7 +60,8 @@ public final class ShortcutPojo extends PojoWithTags implements PojoWithPackageN
 
     @Override
     public UserHandle getUserHandle() {
-        return userHandle;
+        // Pre-Oreo shortcuts are loaded without a user, they belong to the owner
+        return userHandle == null ? UserHandle.OWNER : userHandle;
     }
 
     @Override
