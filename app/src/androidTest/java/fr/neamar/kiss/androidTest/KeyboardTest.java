@@ -2,16 +2,24 @@ package fr.neamar.kiss.androidTest;
 
 import static androidx.test.espresso.Espresso.closeSoftKeyboard;
 import static androidx.test.espresso.Espresso.onView;
+import static androidx.test.espresso.action.ViewActions.actionWithAssertions;
 import static androidx.test.espresso.action.ViewActions.click;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 
+import android.view.InputDevice;
+import android.view.MotionEvent;
+
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.preference.PreferenceManager;
 import androidx.test.core.app.ApplicationProvider;
+import androidx.test.espresso.action.GeneralClickAction;
+import androidx.test.espresso.action.GeneralLocation;
+import androidx.test.espresso.action.Press;
+import androidx.test.espresso.action.Tap;
 import androidx.test.espresso.intent.Intents;
 import androidx.test.filters.LargeTest;
 import androidx.test.uiautomator.By;
@@ -136,5 +144,23 @@ public class KeyboardTest extends AbstractMainActivityTest {
 
         pressHome();
         assertKeyboardVisible(true);
+    }
+
+    @Test
+    public void testHideKeyboardOnTouchKeepsItForClearButton() {
+        PreferenceManager.getDefaultSharedPreferences(ApplicationProvider.getApplicationContext())
+                .edit().putBoolean("hide-keyboard", true).commit();
+        startAsHome();
+
+        search("chrome");
+        assertKeyboardVisible(true);
+        onView(withId(R.id.clearButton)).perform(click());
+        assertKeyboardVisible(true);
+
+        search("chrome");
+        // Tap the empty top of the list, above the results
+        onView(withId(android.R.id.list)).perform(actionWithAssertions(new GeneralClickAction(
+                Tap.SINGLE, GeneralLocation.TOP_CENTER, Press.FINGER, InputDevice.SOURCE_UNKNOWN, MotionEvent.BUTTON_PRIMARY)));
+        assertKeyboardVisible(false);
     }
 }

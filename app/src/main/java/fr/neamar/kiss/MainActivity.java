@@ -675,8 +675,12 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
             hideKeyboard();
         } else if (ev.getAction() == MotionEvent.ACTION_UP && hideKeyboardTouchStart != null) {
             hideKeyboardTouchStart = null;
-            // A tap hides the keyboard on release, a long press keeps it so its popup stays anchored
-            if (ev.getEventTime() - ev.getDownTime() < ViewConfiguration.getLongPressTimeout()) {
+            // A tap hides the keyboard on release, a long press keeps it so its popup stays anchored.
+            // Taps on the search bar buttons (clear, menu, launcher) keep it too, as clearing is followed by typing
+            Rect searchBar = new Rect();
+            findViewById(R.id.searchEditLayout).getGlobalVisibleRect(searchBar);
+            if (ev.getEventTime() - ev.getDownTime() < ViewConfiguration.getLongPressTimeout()
+                    && !searchBar.contains((int) ev.getRawX(), (int) ev.getRawY())) {
                 hideKeyboard();
             }
         }
