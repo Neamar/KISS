@@ -87,7 +87,9 @@ public class PhoneProvider extends SimpleProvider<PhonePojo> {
         String formattedPhone = phoneUtils.format(phoneNumber);
         StringNormalizer.Result normalizedPhone = PhoneNormalizer.normalizeWithResult(phoneNumber);
 
-        String historyId = PHONE_SCHEME + normalizedPhone.toString();
+        // Normalizing drops * and #, which would turn service codes like *111# into a plain number
+        boolean isServiceCode = phoneNumber.contains("*") || phoneNumber.contains("#");
+        String historyId = PHONE_SCHEME + (isServiceCode ? phoneNumber.replace(" ", "") : normalizedPhone.toString());
         String searchId = PHONE_SCHEME + "search";
         String id = fromSearch ? searchId : historyId;
         PhonePojo pojo = new PhonePojo(id, historyId, formattedPhone, searchId);
