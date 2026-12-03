@@ -8,7 +8,7 @@ import fr.neamar.kiss.utils.PhoneUtils;
 public class PhoneNormalizer {
 
     /**
-     * Normalize phone number by removing all characters other than digits.
+     * Normalize phone number by removing all characters other than digits and *, +, #.
      * If the given phone number contains keypad letters, these will be converted to digits first.
      * <p>
      * Works similar to {@link PhoneNumberUtils#normalizeNumber(String)}
@@ -33,7 +33,7 @@ public class PhoneNormalizer {
         for (int iterCodePoint = 0; iterCodePoint < numCodePoints; iterCodePoint += 1) {
             int c = Character.codePointAt(phoneNumber, i);
             int digit = Character.digit(c, 10);
-            if (digit != -1 || (codePoints.size() == 0 && c == '+')) {
+            if (digit != -1 || (codePoints.size() == 0 && c == '+') || (c == '*') || (c == '#')) {
                 codePoints.add(c);
                 resultMap.add(i);
             }
