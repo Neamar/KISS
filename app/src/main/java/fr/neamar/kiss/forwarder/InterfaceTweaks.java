@@ -240,10 +240,12 @@ public class InterfaceTweaks extends Forwarder {
         Drawable divider = mainActivity.list.getDivider();
         if (divider != null) {
             TypedArray a = mainActivity.obtainStyledAttributes(new int[]{R.attr.resultIconSize});
-            int iconSize = a.getDimensionPixelSize(0, 0);
+            int inset = a.getDimensionPixelSize(0, 0) + mainActivity.getResources().getDimensionPixelSize(R.dimen.result_separator_margin);
             a.recycle();
             int dividerHeight = mainActivity.list.getDividerHeight();
-            mainActivity.list.setDivider(new InsetDrawable(divider, iconSize, 0, 0, 0));
+            // The icon slot is on the right in RTL layouts
+            boolean rtl = mainActivity.getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+            mainActivity.list.setDivider(new InsetDrawable(divider, rtl ? 0 : inset, 0, rtl ? inset : 0, 0));
             mainActivity.list.setDividerHeight(dividerHeight);
         }
 
