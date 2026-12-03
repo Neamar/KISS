@@ -1,6 +1,7 @@
 package fr.neamar.kiss.pojo;
 
 import fr.neamar.kiss.db.ShortcutRecord;
+import fr.neamar.kiss.normalizer.StringNormalizer;
 import fr.neamar.kiss.utils.ShortcutUtil;
 import fr.neamar.kiss.utils.UserHandle;
 
@@ -16,6 +17,9 @@ public final class ShortcutPojo extends PojoWithTags implements PojoWithPackageN
     private final boolean dynamic; // dynamic shortcut
     private final boolean disabled;
     private final UserHandle userHandle;
+    // short label shown in the menu of the app, also searchable; null when same as name
+    private String menuName = null;
+    private StringNormalizer.Result normalizedMenuName = null;
 
     public ShortcutPojo(UserHandle userHandle, ShortcutRecord shortcutRecord, String componentName, boolean pinned, boolean dynamic, boolean disabled) {
         super(ShortcutUtil.generateShortcutId(userHandle, shortcutRecord));
@@ -39,6 +43,24 @@ public final class ShortcutPojo extends PojoWithTags implements PojoWithPackageN
     public String getOreoId() {
         // Oreo shortcuts encode their id in the unused intentUri field
         return intentUri.replace(ShortcutPojo.OREO_PREFIX, "");
+    }
+
+    public String getMenuName() {
+        return menuName != null ? menuName : getName();
+    }
+
+    public StringNormalizer.Result getNormalizedMenuName() {
+        return normalizedMenuName;
+    }
+
+    public void setMenuName(String menuName) {
+        if (menuName != null && !menuName.equals(getName())) {
+            this.menuName = menuName;
+            this.normalizedMenuName = StringNormalizer.normalizeWithResult(menuName, false);
+        } else {
+            this.menuName = null;
+            this.normalizedMenuName = null;
+        }
     }
 
     public String getComponentName() {
