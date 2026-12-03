@@ -6,6 +6,7 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.ShortcutInfo;
 import android.os.Build;
 import android.os.UserManager;
+import android.text.TextUtils;
 
 import androidx.core.content.ContextCompat;
 
@@ -99,6 +100,12 @@ public class LoadShortcutsPojos extends LoadPojos<ShortcutPojo> {
                                 shortcutInfo.isDynamic(),
                                 disabled
                         );
+                        // long label is unambiguous out of the app menu (search, history, favorites)
+                        CharSequence longLabel = shortcutInfo.getLongLabel();
+                        if (!TextUtils.isEmpty(longLabel)) {
+                            pojo.setName(longLabel.toString());
+                            pojo.setMenuName(shortcutRecord.name);
+                        }
 
                         oreoPojos.add(pojo);
                     }

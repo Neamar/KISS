@@ -102,6 +102,12 @@ public class ShortcutsProvider extends Provider<ShortcutPojo> {
             MatchInfo matchInfo = fuzzyScore.match(pojo.normalizedName.codePoints);
             boolean match = pojo.updateMatchingRelevance(matchInfo, false);
 
+            // the short label, shown in the menu of the app, is searchable too
+            if (pojo.getNormalizedMenuName() != null) {
+                matchInfo = fuzzyScore.match(pojo.getNormalizedMenuName().codePoints);
+                match = pojo.updateMatchingRelevance(matchInfo, match);
+            }
+
             // check relevance for tags
             if (pojo.getNormalizedTags() != null) {
                 matchInfo = fuzzyScore.match(pojo.getNormalizedTags().codePoints);

@@ -148,8 +148,7 @@ public class AppResult extends ResultWithTags<AppPojo> {
                     return view;
                 }
                 ShortcutsResult item = (ShortcutsResult) entry;
-                String label = item.pojo.getName();
-                ((TextView) view.findViewById(android.R.id.text1)).setText(label);
+                ((TextView) view.findViewById(android.R.id.text1)).setText(item.pojo.getMenuName());
                 item.setAsyncDrawable(view.findViewById(android.R.id.icon));
 
                 // The menu stays open, so the row tracks the pin state itself
@@ -160,7 +159,7 @@ public class AppResult extends ResultWithTags<AppPojo> {
                         if (pinned[0] ? dataHandler.unpinShortcut(item.pojo) : dataHandler.pinShortcut(item.pojo)) {
                             pinned[0] = !pinned[0];
                             // Pinning is what makes a shortcut searchable, say so
-                            Toast.makeText(context, context.getString(pinned[0] ? R.string.shortcut_pinned : R.string.shortcut_unpinned, label), Toast.LENGTH_SHORT).show();
+                            Toast.makeText(context, context.getString(pinned[0] ? R.string.shortcut_pinned : R.string.shortcut_unpinned, item.pojo.getName()), Toast.LENGTH_SHORT).show();
                             if (item.pojo.isOreoShortcut()) {
                                 showPinState(context, pinButton, pinned[0]);
                             } else {
