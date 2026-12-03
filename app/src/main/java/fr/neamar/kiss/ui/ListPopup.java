@@ -164,7 +164,8 @@ public class ListPopup extends PopupWindow {
 
         setWidth(Math.min(linearLayout.getMeasuredWidth(), (displayFrame.right - displayFrame.left) * 2 / 3));
 
-        int xOffset = anchor.getPaddingStart();
+        // In RTL the popup is aligned on the anchor's right edge, the offset must go left
+        int xOffset = anchor.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL ? -anchor.getPaddingStart() : anchor.getPaddingStart();
 
         int yOffset;
         if (distanceToBottom > linearLayout.getMeasuredHeight()) {
