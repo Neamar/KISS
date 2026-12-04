@@ -56,7 +56,7 @@ trap 'git checkout -q app/build.gradle' ERR
 trap - ERR
 
 git commit -qm "$name" app/build.gradle
-git tag "v$name"
+git tag -m "$name" "v$name"
 
 # Send every translated changelog to Play, renaming the fastlane folders whose code differs from Play's
 rm -rf app/src/main/play/release-notes
