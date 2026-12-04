@@ -6,6 +6,7 @@ import android.webkit.URLUtil;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 import androidx.preference.PreferenceManager;
 
 import java.util.*;
@@ -145,10 +146,12 @@ public class SearchProvider extends SimpleProvider<SearchPojo> {
     }
 
     @Nullable
+    @VisibleForTesting
     // Find the URL associated with specified providerName
-    private static String getProviderUrl(Set<String> searchProviders, String searchProviderName) {
+    static String getProviderUrl(Set<String> searchProviders, String searchProviderName) {
         for (String nameAndUrl : searchProviders) {
-            if (nameAndUrl.contains(searchProviderName + "|")) {
+            // Match the whole name, so "Maps" doesn't pick up "Google Maps|..."
+            if (nameAndUrl.startsWith(searchProviderName + "|")) {
                 String[] arrayNameAndUrl = nameAndUrl.split("\\|");
                 // sanity check
                 if (arrayNameAndUrl.length == 2) {
