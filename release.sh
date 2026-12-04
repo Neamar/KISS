@@ -58,9 +58,17 @@ trap - ERR
 git commit -qm "$name" app/build.gradle
 git tag "v$name"
 
-# shortcut: only en-US release notes go to Play, as before; copy other languages once their codes match Play's
-mkdir -p app/src/main/play/release-notes/en-US
-cp "$notes" app/src/main/play/release-notes/en-US/default.txt
+# Send every translated changelog to Play, renaming the fastlane folders whose code differs from Play's
+rm -rf app/src/main/play/release-notes
+for f in fastlane/metadata/android/*/changelogs/"$code".txt; do
+    lang=$(basename "$(dirname "$(dirname "$f")")")
+    case $lang in
+        cs) lang=cs-CZ ;; gl) lang=gl-ES ;; nl) lang=nl-NL ;; ta) lang=ta-IN ;;
+        bs|eo|pt) continue ;; # not offered by Play
+    esac
+    mkdir -p "app/src/main/play/release-notes/$lang"
+    cp "$f" "app/src/main/play/release-notes/$lang/default.txt"
+done
 # Promote first: afterwards, --from-track beta would pick the new upload
 [[ $promote != y ]] || ./gradlew promoteReleaseArtifact --from-track beta --promote-track production
 ./gradlew publishReleaseBundle --track beta
