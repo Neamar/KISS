@@ -3,6 +3,8 @@ package fr.neamar.kiss.dataprovider;
 import android.database.ContentObserver;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.ContactsContract;
 
 import androidx.annotation.NonNull;
@@ -29,7 +31,8 @@ import fr.neamar.kiss.utils.fuzzy.MatchInfo;
 
 public class ContactsProvider extends Provider<ContactsPojo> {
     protected static final String TAG = ContactsProvider.class.getSimpleName();
-    private final ContentObserver cObserver = new ContentObserver(null) {
+    // Main thread: reload() and loadOver() share the provider state without locks
+    private final ContentObserver cObserver = new ContentObserver(new Handler(Looper.getMainLooper())) {
 
         @Override
         public void onChange(boolean selfChange) {
