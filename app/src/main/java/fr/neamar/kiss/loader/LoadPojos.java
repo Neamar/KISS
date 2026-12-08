@@ -65,14 +65,14 @@ public abstract class LoadPojos<T extends Pojo> extends AsyncTask<Void, Void, Li
         }
 
         long time = System.currentTimeMillis() - start;
-        Log.d(TAG, "Time to run " + this.getClass().getSimpleName() + ": " + time + "ms (filter=" + filter+ ")");
+        Log.i(TAG, "Time to run " + this.getClass().getSimpleName() + ": " + time + "ms (filter=" + filter+ ")");
     }
 
     @Override
     protected void onCancelled() {
         super.onCancelled();
         long time = System.currentTimeMillis() - start;
-        Log.d(TAG, "Cancelled " + this.getClass().getSimpleName() + " after " + time + "ms (filter=" + filter+ ")");
+        Log.i(TAG, "Cancelled " + this.getClass().getSimpleName() + " after " + time + "ms (filter=" + filter+ ")");
     }
 
     @SuppressWarnings("unchecked")

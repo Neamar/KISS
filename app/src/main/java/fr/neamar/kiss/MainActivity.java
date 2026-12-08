@@ -486,7 +486,7 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
             if (!KissApplication.getApplication(this).getDataHandler().isAllProvidersLoaded()) {
                 displayLoader(true);
             } else {
-                Log.v(TAG, "All providers are done loading.");
+                Log.i(TAG, "All providers are done loading.");
 
                 displayLoader(false);
             }
@@ -516,7 +516,7 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
         // Animation can't happen in this method, since the activity is not resumed yet, so they'll happen in the onResume()
         // https://github.com/Neamar/KISS/issues/569
         if (!TextUtils.isEmpty(searchEditText.getText())) {
-            Log.i(TAG, "Clearing search field");
+            Log.d(TAG, "Clearing search field");
             clearSearchText();
         }
 

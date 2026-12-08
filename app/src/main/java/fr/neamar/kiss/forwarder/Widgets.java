@@ -276,7 +276,7 @@ class Widgets extends Forwarder {
     private void addWidget(int appWidgetId, int lineSize) {
         AppWidgetProviderInfo appWidgetInfo = mAppWidgetManager.getAppWidgetInfo(appWidgetId);
         if (appWidgetInfo == null) {
-            Log.i(TAG, "Unable to retrieve widget by id " + appWidgetId);
+            Log.w(TAG, "Unable to retrieve widget by id " + appWidgetId);
             return;
         }
 

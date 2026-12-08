@@ -365,7 +365,7 @@ public abstract class Result<T extends Pojo> {
     }
 
     public final void launch(Context context, View v, @Nullable QueryInterface queryInterface) {
-        Log.i(this.getClass().getSimpleName(), "Launching " + pojo.id);
+        Log.d(this.getClass().getSimpleName(), "Launching " + pojo.id);
 
         // Launch
         doLaunch(context, v);

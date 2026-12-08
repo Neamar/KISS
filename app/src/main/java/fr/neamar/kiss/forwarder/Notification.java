@@ -50,7 +50,7 @@ class Notification extends Forwarder {
                 mainActivity.getSharedPreferences(NotificationListener.NOTIFICATION_PREFERENCES_NAME, Context.MODE_PRIVATE).edit().clear().apply();
             }
         } catch (Error e) {
-            Log.d(TAG, "Unable to check for notification access", e);
+            Log.w(TAG, "Unable to check for notification access", e);
         }
         notificationPreferences = notifsPrefBuilder;
     }

@@ -206,7 +206,7 @@ public class DataHandler implements SharedPreferences.OnSharedPreferenceChangeLi
             return;
         }
 
-        Log.v(TAG, "Connecting to " + name);
+        Log.i(TAG, "Connecting to " + name);
 
         // Find provider class for the given service name
         final Intent intent = this.providerName2Intent(name);
