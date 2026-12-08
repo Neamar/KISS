@@ -31,7 +31,7 @@ public class WidgetHost extends AppWidgetHost {
             super.startListening();
             Log.d(TAG, "Start listening");
         } catch (Resources.NotFoundException e) {
-            Log.d(TAG, "Start listening failed", e);
+            Log.w(TAG, "Start listening failed", e);
             // Widgets app was just updated?
             // See https://github.com/Neamar/KISS/issues/959
         }
@@ -47,7 +47,7 @@ public class WidgetHost extends AppWidgetHost {
             Log.d(TAG, "Stop listening");
         } catch (NullPointerException e) {
             // Ignore, happens on some shitty widget down the stack trace.
-            Log.d(TAG, "Stop listening failed", e);
+            Log.w(TAG, "Stop listening failed", e);
         }
         clearViews();
     }
