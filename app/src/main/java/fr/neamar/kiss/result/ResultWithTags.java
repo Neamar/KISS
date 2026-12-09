@@ -15,6 +15,7 @@ import androidx.appcompat.app.AlertDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import fr.neamar.kiss.KissApplication;
+import fr.neamar.kiss.MainActivity;
 import fr.neamar.kiss.R;
 import fr.neamar.kiss.adapter.RecordAdapter;
 import fr.neamar.kiss.pojo.PojoWithTags;
@@ -69,6 +70,10 @@ public abstract class ResultWithTags<T extends PojoWithTags> extends Result<T> {
             // Show toast message
             String msg = context.getResources().getString(R.string.tags_confirmation_added);
             Toast.makeText(context, msg, Toast.LENGTH_SHORT).show();
+            // Tags are searchable: re-run the current search so results match the new tags
+            if (context instanceof MainActivity) {
+                ((MainActivity) context).updateSearchRecords();
+            }
             setTranscriptModeAlwaysScroll(parent);
         });
         builder.setNegativeButton(android.R.string.cancel, (dialog, which) -> {
