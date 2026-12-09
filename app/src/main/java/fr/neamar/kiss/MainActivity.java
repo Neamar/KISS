@@ -171,6 +171,7 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
      * Is the KISS bar currently displayed?
      * (flag updated before animation is over)
      */
+    private static final String STATE_DISPLAYING_KISS_BAR = "displayingKissBar";
     private boolean isDisplayingKissBar = false;
 
     private PopupWindow mPopup;
@@ -361,6 +362,17 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
          * Defer everything else to the forwarders
          */
         forwarderManager.onCreate();
+
+        if (savedInstanceState != null && savedInstanceState.getBoolean(STATE_DISPLAYING_KISS_BAR)) {
+            // Posted so it runs once the view is attached, after onResume() hid the app list
+            kissBar.post(() -> displayKissBar(true));
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putBoolean(STATE_DISPLAYING_KISS_BAR, isDisplayingKissBar);
     }
 
     @Override

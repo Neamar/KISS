@@ -62,8 +62,6 @@ public class OrientationTest extends AbstractMainActivityTest {
         allowRotation();
         onView(withId(R.id.launcherButton)).perform(click());
         rotate();
-        // The activity is recreated with the app list hidden, but it can be displayed again
-        onView(withId(R.id.launcherButton)).perform(click());
         onView(withId(R.id.mainKissbar)).check(matches(isDisplayed()));
     }
 
