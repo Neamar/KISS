@@ -46,6 +46,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import fr.neamar.kiss.DataHandler;
 import fr.neamar.kiss.IconsHandler;
 import fr.neamar.kiss.KissApplication;
+import fr.neamar.kiss.MainActivity;
 import fr.neamar.kiss.R;
 import fr.neamar.kiss.UIColors;
 import fr.neamar.kiss.adapter.RecordAdapter;
@@ -389,6 +390,10 @@ public class AppResult extends ResultWithTags<AppPojo> {
             // Show toast message
             String msg = context.getResources().getString(R.string.app_rename_confirmation, newName);
             Toast.makeText(context, msg, Toast.LENGTH_SHORT).show();
+            // The name is searchable and sorts the app list: re-run the current search
+            if (context instanceof MainActivity) {
+                ((MainActivity) context).updateSearchRecords();
+            }
             setTranscriptModeAlwaysScroll(parent);
         });
         builder.setNegativeButton(R.string.custom_name_set_default, (dialog, which) -> {
@@ -404,6 +409,9 @@ public class AppResult extends ResultWithTags<AppPojo> {
                 // Show toast message
                 String msg = context.getResources().getString(R.string.app_rename_confirmation, name);
                 Toast.makeText(context, msg, Toast.LENGTH_SHORT).show();
+                if (context instanceof MainActivity) {
+                    ((MainActivity) context).updateSearchRecords();
+                }
             }
             setTranscriptModeAlwaysScroll(parent);
         });
