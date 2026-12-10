@@ -24,6 +24,7 @@ import androidx.preference.PreferenceManager;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
@@ -61,6 +62,7 @@ public class DataHandler implements SharedPreferences.OnSharedPreferenceChangeLi
     @Nullable
     private MainActivity mainActivity;
     private final Map<ProviderName, ProviderEntry> providers = new ConcurrentHashMap<>();
+    private final AtomicBoolean loadOverPending = new AtomicBoolean(false);
 
     /**
      * Initialize all providers
@@ -124,9 +126,18 @@ public class DataHandler implements SharedPreferences.OnSharedPreferenceChangeLi
     /**
      * Notify MainActivity of START_LOAD, LOAD_OVER or REFRESH_FAVORITES.
      * Always posted, so MainActivity never runs while DataHandler is still being constructed.
+     * LOAD_OVER is coalesced: a LOAD_OVER already queued will read the latest provider state when it runs.
      */
     public void notifyMainActivity(String action) {
+        boolean isLoadOver = MainActivity.LOAD_OVER.equals(action);
+        if (isLoadOver && !loadOverPending.compareAndSet(false, true)) {
+            return;
+        }
         mainHandler.post(() -> {
+            if (isLoadOver) {
+                // Cleared before delivery, so a LOAD_OVER sent while this one is handled is posted again
+                loadOverPending.set(false);
+            }
             if (mainActivity != null) {
                 mainActivity.onDataEvent(action);
             }
