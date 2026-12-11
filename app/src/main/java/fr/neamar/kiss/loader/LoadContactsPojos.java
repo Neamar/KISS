@@ -186,8 +186,6 @@ public class LoadContactsPojos extends LoadPojos<ContactsPojo> {
     }
 
     private List<ContactsPojo> createPhoneContacts(@NonNull Context ctx, Map<String, BasicContact> basicContacts, Map<Long, BasicRawContact> basicRawContacts) {
-        PhoneUtils phoneUtils = new PhoneUtils(ctx);
-
         // Prevent duplicates by keeping in memory encountered contacts.
         Map<String, Set<ContactsPojo>> mapContacts = new HashMap<>(basicContacts.size());
 
@@ -221,13 +219,12 @@ public class LoadContactsPojos extends LoadPojos<ContactsPojo> {
                         if (phone == null) {
                             phone = "";
                         }
-                        String formattedPhone = phoneUtils.format(phone);
-
                         UserHandle userHandle = ContactsContract.Contacts.isEnterpriseContactId(contactId) ? managedUserHandle : UserHandle.OWNER;
 
                         ContactsPojo contact = createContact(basicContact, basicRawContact, pojoScheme + contactId + '/' + phone, primary, userHandle);
 
-                        contact.setPhone(formattedPhone, false);
+                        // Formatting is done when displayed: formatting every number here churned tens of MB of native memory
+                        contact.setPhone(phone, false);
 
                         addContactToMap(contact, mapContacts);
                     } else {

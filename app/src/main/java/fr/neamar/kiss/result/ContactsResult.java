@@ -38,6 +38,8 @@ import fr.neamar.kiss.KissApplication;
 import fr.neamar.kiss.R;
 import fr.neamar.kiss.adapter.RecordAdapter;
 import fr.neamar.kiss.icons.IconPack;
+import fr.neamar.kiss.normalizer.PhoneNormalizer;
+import fr.neamar.kiss.normalizer.StringNormalizer;
 import fr.neamar.kiss.pojo.ContactData;
 import fr.neamar.kiss.pojo.ContactsPojo;
 import fr.neamar.kiss.searcher.QueryInterface;
@@ -47,6 +49,7 @@ import fr.neamar.kiss.utils.ClipboardUtils;
 import fr.neamar.kiss.utils.DrawableUtils;
 import fr.neamar.kiss.utils.MimeTypeUtils;
 import fr.neamar.kiss.utils.PackageManagerUtils;
+import fr.neamar.kiss.utils.PhoneUtils;
 import fr.neamar.kiss.utils.fuzzy.FuzzyScore;
 
 public class ContactsResult extends CallResult<ContactsPojo> {
@@ -54,7 +57,12 @@ public class ContactsResult extends CallResult<ContactsPojo> {
     private final QueryInterface queryInterface;
     private volatile Drawable icon = null;
     private final Map<String, Drawable> appDrawables = new ConcurrentHashMap<>();
+    // phone number formatted for display, computed on first display
+    private String formattedPhone = null;
+    private StringNormalizer.Result normalizedFormattedPhone = null;
     private static final String TAG = ContactsResult.class.getSimpleName();
+    // shortcut: country is read once per process, a roaming change shows up after KISS restarts
+    private static PhoneUtils phoneUtils = null;
 
     ContactsResult(QueryInterface queryInterface, @NonNull ContactsPojo pojo) {
         super(pojo);
@@ -85,7 +93,14 @@ public class ContactsResult extends CallResult<ContactsPojo> {
             contactPhone.setVisibility(View.VISIBLE);
             // phone numbers read left-to-right even in RTL locales, or their digit groups get reversed
             contactPhone.setTextDirection(View.TEXT_DIRECTION_LTR);
-            displayHighlighted(pojo.normalizedPhone, pojo.phone, fuzzyScore, contactPhone, context);
+            if (formattedPhone == null) {
+                if (phoneUtils == null) {
+                    phoneUtils = new PhoneUtils(context);
+                }
+                formattedPhone = phoneUtils.format(pojo.phone);
+                normalizedFormattedPhone = PhoneNormalizer.normalizeWithResult(formattedPhone);
+            }
+            displayHighlighted(normalizedFormattedPhone, formattedPhone, fuzzyScore, contactPhone, context);
         } else if (pojo.getContactData() != null && !TextUtils.isEmpty(pojo.getContactData().getIdentifier())) {
             contactPhone.setVisibility(View.VISIBLE);
             contactPhone.setTextDirection(View.TEXT_DIRECTION_LOCALE);
