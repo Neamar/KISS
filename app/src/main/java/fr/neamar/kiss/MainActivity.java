@@ -15,8 +15,11 @@ import android.content.res.Configuration;
 import android.database.DataSetObserver;
 import android.graphics.PointF;
 import android.graphics.Rect;
+import android.os.AsyncTask;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.provider.Settings;
@@ -65,6 +68,8 @@ import fr.neamar.kiss.utils.SystemUiVisibilityHelper;
 import fr.neamar.kiss.utils.TrimmingTextChangedListener;
 
 public class MainActivity extends AppCompatActivity implements QueryInterface, KeyboardScrollHider.KeyboardHandler, View.OnTouchListener {
+    private static final Handler GC_HANDLER = new Handler(Looper.getMainLooper());
+    private static final Runnable GC_AFTER_LOAD = () -> AsyncTask.THREAD_POOL_EXECUTOR.execute(System::gc);
 
     public static final String START_LOAD = "fr.neamar.summon.START_LOAD";
     public static final String LOAD_OVER = "fr.neamar.summon.LOAD_OVER";
@@ -501,6 +506,12 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
                 Log.i(TAG, "All providers are done loading.");
 
                 displayLoader(false);
+
+                // Free the loading garbage (Java objects and cursor windows), which ART may otherwise keep for minutes.
+                // Delayed and off the main thread so it doesn't compete with the first search.
+                // LOAD_OVER can arrive several times in a row: only run the last one.
+                GC_HANDLER.removeCallbacks(GC_AFTER_LOAD);
+                GC_HANDLER.postDelayed(GC_AFTER_LOAD, 5000);
             }
             // New provider might mean new favorites
             onFavoriteChange();
