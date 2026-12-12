@@ -18,10 +18,12 @@ import fr.neamar.kiss.KissApplication;
 import fr.neamar.kiss.MainActivity;
 import fr.neamar.kiss.R;
 import fr.neamar.kiss.adapter.RecordAdapter;
+import fr.neamar.kiss.normalizer.StringNormalizer;
 import fr.neamar.kiss.pojo.PojoWithTags;
 import fr.neamar.kiss.ui.ListPopup;
 import fr.neamar.kiss.utils.SpaceTokenizer;
 import fr.neamar.kiss.utils.fuzzy.FuzzyScore;
+import fr.neamar.kiss.utils.fuzzy.MatchInfo;
 
 public abstract class ResultWithTags<T extends PojoWithTags> extends Result<T> {
 
@@ -89,12 +91,17 @@ public abstract class ResultWithTags<T extends PojoWithTags> extends Result<T> {
         // Hide tags view if tags are empty
         if (TextUtils.isEmpty(pojo.getTags())) {
             tagsView.setVisibility(View.GONE);
-        } else if (displayHighlighted(pojo.getNormalizedTags(), pojo.getTags(),
-                fuzzyScore, tagsView, context) || isTagsVisible(context)) {
-            tagsView.setVisibility(View.VISIBLE);
-        } else {
-            tagsView.setVisibility(View.GONE);
+            return;
         }
+        int tag = pojo.bestMatchingTag(fuzzyScore);
+        if (tag >= 0) {
+            StringNormalizer.Result normalizedTag = pojo.getNormalizedTag(tag);
+            MatchInfo matchInfo = fuzzyScore.match(normalizedTag.codePoints);
+            displayHighlighted(pojo.getTags(), getMatchedSequences(matchInfo, normalizedTag, pojo.getTagOffset(tag)), tagsView, context);
+        } else {
+            tagsView.setText(pojo.getTags());
+        }
+        tagsView.setVisibility(tag >= 0 || isTagsVisible(context) ? View.VISIBLE : View.GONE);
 
     }
 }

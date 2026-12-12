@@ -109,10 +109,7 @@ public class ShortcutsProvider extends Provider<ShortcutPojo> {
             }
 
             // check relevance for tags
-            if (pojo.getNormalizedTags() != null) {
-                matchInfo = fuzzyScore.match(pojo.getNormalizedTags().codePoints);
-                match = pojo.updateMatchingRelevance(matchInfo, match);
-            }
+            match = pojo.updateTagsMatchingRelevance(fuzzyScore, match);
 
             if (match && !searcher.addResult(pojo)) {
                 return;

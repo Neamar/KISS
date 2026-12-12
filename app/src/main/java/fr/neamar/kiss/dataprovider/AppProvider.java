@@ -122,10 +122,7 @@ public class AppProvider extends Provider<AppPojo> {
             boolean match = pojo.updateMatchingRelevance(matchInfo, false);
 
             // check relevance for tags
-            if (pojo.getNormalizedTags() != null) {
-                matchInfo = fuzzyScore.match(pojo.getNormalizedTags().codePoints);
-                match = pojo.updateMatchingRelevance(matchInfo, match);
-            }
+            match = pojo.updateTagsMatchingRelevance(fuzzyScore, match);
 
             if (match && !searcher.addResult(pojo)) {
                 return;
