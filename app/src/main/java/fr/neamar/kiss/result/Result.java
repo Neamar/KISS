@@ -186,11 +186,14 @@ public abstract class Result<T extends Pojo> {
             return false;
         }
 
-        displayHighlighted(text, getMatchedSequences(matchInfo, normalized), view, context);
+        displayHighlighted(text, getMatchedSequences(matchInfo, normalized, 0), view, context);
         return true;
     }
 
-    private List<Pair<Integer, Integer>> getMatchedSequences(MatchInfo matchInfo, StringNormalizer.Result normalized) {
+    /**
+     * @param offset where normalized starts in the displayed text
+     */
+    protected List<Pair<Integer, Integer>> getMatchedSequences(MatchInfo matchInfo, StringNormalizer.Result normalized, int offset) {
         List<Integer> matchedIndices = matchInfo.getMatchedIndices();
         if (matchedIndices == null) {
             return Collections.emptyList();
@@ -204,12 +207,12 @@ public abstract class Result<T extends Pojo> {
             if (end == matchedIndices.get(i)) {
                 end += 1;
             } else {
-                positions.add(new Pair<>(normalized.mapPosition(start), normalized.mapPosition(end)));
+                positions.add(new Pair<>(offset + normalized.mapPosition(start), offset + normalized.mapPosition(end)));
                 start = matchedIndices.get(i);
                 end = start + 1;
             }
         }
-        positions.add(new Pair<>(normalized.mapPosition(start), normalized.mapPosition(end)));
+        positions.add(new Pair<>(offset + normalized.mapPosition(start), offset + normalized.mapPosition(end)));
         return positions;
     }
 
