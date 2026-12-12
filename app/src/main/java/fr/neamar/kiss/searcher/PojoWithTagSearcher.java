@@ -13,6 +13,7 @@ import fr.neamar.kiss.MainActivity;
 import fr.neamar.kiss.db.HistoryMode;
 import fr.neamar.kiss.pojo.Pojo;
 import fr.neamar.kiss.pojo.PojoWithTags;
+import fr.neamar.kiss.pojo.ShortcutPojo;
 
 /**
  * Returns a list of all results that match the specified pojo with tags.
@@ -42,6 +43,10 @@ public abstract class PojoWithTagSearcher extends Searcher {
         List<Pojo> filteredPojos = new ArrayList<>();
         for (Pojo pojo : pojos) {
             if (!(pojo instanceof PojoWithTags)) {
+                continue;
+            }
+            // unpinned shortcuts are only listed in the menu of their app
+            if (pojo instanceof ShortcutPojo && !((ShortcutPojo) pojo).isPinned()) {
                 continue;
             }
             PojoWithTags pojoWithTags = (PojoWithTags) pojo;
