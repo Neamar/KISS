@@ -14,6 +14,11 @@ import java.util.List;
 public class FuzzyScore {
     private final int patternLength;
     private final int[] patternLower;
+    /**
+     * lastStart[p]: last index in the current text where pattern[p..] can still start, -1 if nowhere.
+     * Lets us skip recursive calls that cannot match.
+     */
+    private final int[] lastStart;
 
     /**
      * bonus for adjacent matches
@@ -50,6 +55,7 @@ public class FuzzyScore {
         super();
         patternLength = pattern.length;
         patternLower = new int[patternLength];
+        lastStart = new int[patternLength];
         for (int i = 0; i < patternLower.length; i += 1) {
             patternLower[i] = Character.toLowerCase(pattern[i]);
         }
@@ -65,10 +71,6 @@ public class FuzzyScore {
         } else {
             matchInfo = new MatchInfo();
         }
-    }
-
-    public FuzzyScore setFullWordBonus(int full_word_bonus) {
-        return this;
     }
 
     public FuzzyScore setAdjacencyBonus(int adjacency_bonus) {
@@ -131,7 +133,24 @@ public class FuzzyScore {
     public MatchInfo match(int[] str) {
         int recursionCount = 0;
         int recursionLimit = 7; // originally 10
-        int maxMatches = Math.min(patternLength, str.length);
+
+        // Walk backwards to find where each pattern suffix can start at the latest.
+        int j = str.length - 1;
+        for (int p = patternLength - 1; p >= 0; p--) {
+            while (j >= 0 && Character.toLowerCase(str[j]) != patternLower[p]) {
+                j--;
+            }
+            lastStart[p] = j;
+            if (j >= 0) {
+                j--;
+            }
+        }
+        // Not a subsequence: no match is possible. Skip the search unless partial indices are needed for highlighting.
+        if (this.matchInfo.matchedIndices == null && (patternLength == 0 || lastStart[0] < 0)) {
+            this.matchInfo.score = 0;
+            this.matchInfo.match = false;
+            return this.matchInfo;
+        }
         List<Integer> matches = new ArrayList<>();
 
         MatchInfo matchInfo = matchRecursive(
@@ -140,7 +159,6 @@ public class FuzzyScore {
                 0 /* strCurrIndex */,
                 null /* srcMatches */,
                 matches,
-                maxMatches,
                 0 /* nextMatch */,
                 recursionCount,
                 recursionLimit
@@ -160,7 +178,6 @@ public class FuzzyScore {
             int strCurrIndex,
             List<Integer> srcMatches,
             List<Integer> matches,
-            int maxMatches,
             int nextMatch,
             int recursionCount,
             int recursionLimit
@@ -185,37 +202,35 @@ public class FuzzyScore {
         while (patternCurIndex < patternLength && strCurrIndex < str.length) {
             // Match found.
             if (patternLower[patternCurIndex] == Character.toLowerCase(str[strCurrIndex])) {
-                if (nextMatch >= maxMatches) {
-                    return MatchInfo.UNMATCHED;
-                }
-
                 if (firstMatch && srcMatches != null) {
                     matches.clear();
                     matches.addAll(srcMatches);
                     firstMatch = false;
                 }
 
-                List<Integer> recursiveMatches = new ArrayList<>();
-                MatchInfo recursiveResult = matchRecursive(
-                        str,
-                        patternCurIndex,
-                        strCurrIndex + 1,
-                        matches,
-                        recursiveMatches,
-                        maxMatches,
-                        nextMatch,
-                        recursionCount,
-                        recursionLimit
-                );
+                // Skip recursion when the rest of the pattern can't fit after this position: it would not match.
+                if (strCurrIndex + 1 <= lastStart[patternCurIndex]) {
+                    List<Integer> recursiveMatches = new ArrayList<>();
+                    MatchInfo recursiveResult = matchRecursive(
+                            str,
+                            patternCurIndex,
+                            strCurrIndex + 1,
+                            matches,
+                            recursiveMatches,
+                            nextMatch,
+                            recursionCount,
+                            recursionLimit
+                    );
 
-                if (recursiveResult.match) {
-                    // Pick best recursive score.
-                    if (!recursiveMatch || recursiveResult.score > bestRecursiveScore) {
-                        bestRecursiveMatches.clear();
-                        bestRecursiveMatches.addAll(recursiveMatches);
-                        bestRecursiveScore = recursiveResult.score;
+                    if (recursiveResult.match) {
+                        // Pick best recursive score.
+                        if (!recursiveMatch || recursiveResult.score > bestRecursiveScore) {
+                            bestRecursiveMatches.clear();
+                            bestRecursiveMatches.addAll(recursiveMatches);
+                            bestRecursiveScore = recursiveResult.score;
+                        }
+                        recursiveMatch = true;
                     }
-                    recursiveMatch = true;
                 }
 
                 matches.add(strCurrIndex);
