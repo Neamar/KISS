@@ -76,9 +76,11 @@ public class PackageAddedRemovedHandler extends BroadcastReceiver {
             }
             KissApplication.getApplication(ctx).resetIconsHandler();
 
+            KissApplication.getApplication(ctx).getDataHandler().reload(new PackageNameFilter(packageNames), APPS);
+
             boolean isAnyPackageVisible = isAnyPackageVisible(ctx, packageNames, user);
             if (isAnyPackageVisible) {
-                KissApplication.getApplication(ctx).getDataHandler().reload(new PackageNameFilter(packageNames), APPS, SHORTCUTS);
+                KissApplication.getApplication(ctx).getDataHandler().reload(new PackageNameFilter(packageNames), SHORTCUTS);
             }
         }
     }
