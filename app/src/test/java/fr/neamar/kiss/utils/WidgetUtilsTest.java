@@ -231,4 +231,60 @@ class WidgetUtilsTest {
     void parseClampsXOnEightColumns() {
         assertThat(WidgetUtils.parseCells("1-7-0-3-1", 8).toString(), equalTo("[1-5-0-3-1]"));
     }
+
+    private static final float CELL_PX = 100f;
+
+    @Test
+    void clampSizeKeepsSizeWithinLimits() {
+        assertThat(WidgetUtils.clampSize(3, 150, 500, CELL_PX, 8), equalTo(3));
+    }
+
+    @Test
+    void clampSizeRoundsMinimumUp() {
+        // 150px need 2 cells
+        assertThat(WidgetUtils.clampSize(1, 150, 0, CELL_PX, 8), equalTo(2));
+    }
+
+    @Test
+    void clampSizeAppliesMaximum() {
+        assertThat(WidgetUtils.clampSize(7, 0, 300, CELL_PX, 8), equalTo(3));
+    }
+
+    @Test
+    void clampSizeWithoutMaximumIsLimitedByGrid() {
+        assertThat(WidgetUtils.clampSize(20, 0, 0, CELL_PX, 8), equalTo(8));
+    }
+
+    @Test
+    void clampSizeMaximumBelowMinimumUsesMinimum() {
+        assertThat(WidgetUtils.clampSize(1, 400, 200, CELL_PX, 8), equalTo(4));
+    }
+
+    @Test
+    void clampSizeGridEdgeWinsOverMinimum() {
+        // a widget at the right edge can't grow beyond the grid, even below its minimum
+        assertThat(WidgetUtils.clampSize(1, 400, 0, CELL_PX, 2), equalTo(2));
+    }
+
+    @Test
+    void clampSizeNeverBelowOneCell() {
+        assertThat(WidgetUtils.clampSize(-3, 0, 0, CELL_PX, 8), equalTo(1));
+    }
+
+    @Test
+    void parseKeepsWidgetWithCorruptedPosition() {
+        // the id is kept so the widget isn't deleted as a zombie
+        assertThat(WidgetUtils.parseCells("1-0-0-8-2;12-abc;7-1-2-3;8--1-0-1-2", 8).toString(),
+                equalTo("[1-0-0-8-2, 12-0-2-8-2, 7-0-4-8-2, 8-0-6-8-2]"));
+    }
+
+    @Test
+    void parseSkipsEntryWithoutId() {
+        assertThat(WidgetUtils.parseCells("abc-0-0-1-1;-1;2-3", 8).toString(), equalTo("[2-0-0-8-3]"));
+    }
+
+    @Test
+    void parseCapsHugeLegacyEntry() {
+        assertThat(WidgetUtils.parseCells("4-99999999", 8).toString(), equalTo("[4-0-0-8-1000]"));
+    }
 }

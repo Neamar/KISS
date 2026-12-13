@@ -398,8 +398,8 @@ public class WidgetGrid extends ViewGroup {
             case MotionEvent.ACTION_MOVE:
                 if (resizeInProgress) {
                     LayoutParams lp = (LayoutParams) resizing.getLayoutParams();
-                    int w = clamp(Math.round((ev.getX() - handleOffsetX) / cellWidth - c.x), lp.minWidth, lp.maxWidth, cellWidth, COLUMNS - c.x);
-                    int h = clamp(Math.round((ev.getY() - handleOffsetY) / rowHeight - c.y), lp.minHeight, lp.maxHeight, rowHeight, Integer.MAX_VALUE);
+                    int w = WidgetUtils.clampSize(Math.round((ev.getX() - handleOffsetX) / cellWidth - c.x), lp.minWidth, lp.maxWidth, cellWidth, COLUMNS - c.x);
+                    int h = WidgetUtils.clampSize(Math.round((ev.getY() - handleOffsetY) / rowHeight - c.y), lp.minHeight, lp.maxHeight, rowHeight, Integer.MAX_VALUE);
                     if (w != c.w || h != c.h) {
                         preview(resizing, c.x, c.y, w, h);
                         excludeHandleFromSystemGestures(c);
@@ -436,14 +436,5 @@ public class WidgetGrid extends ViewGroup {
             framePaint.setStyle(Paint.Style.FILL);
             canvas.drawCircle(resizing.getRight() - handleRadius * 2, resizing.getBottom() - handleRadius * 2, handleRadius, framePaint);
         }
-    }
-
-    /**
-     * Clamp a size in cells to the widget limits given in pixels
-     */
-    private static int clamp(int cells, int minPx, int maxPx, float cellPx, int maxCells) {
-        int min = WidgetUtils.getLineSize(minPx, cellPx);
-        int max = maxPx > 0 ? Math.max(min, WidgetUtils.getLineSize(maxPx, cellPx)) : Integer.MAX_VALUE;
-        return Math.max(1, Math.min(maxCells, Math.max(min, Math.min(max, cells))));
     }
 }

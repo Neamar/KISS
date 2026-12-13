@@ -53,6 +53,21 @@ public final class WidgetUtils {
     }
 
     /**
+     * Clamp a size in cells to the widget limits given in pixels
+     *
+     * @param cells    requested size, in cells
+     * @param minPx    minimum widget size
+     * @param maxPx    maximum widget size, 0 if unlimited
+     * @param cellPx   size of a cell
+     * @param maxCells cells available in the grid
+     */
+    public static int clampSize(int cells, int minPx, int maxPx, float cellPx, int maxCells) {
+        int min = getLineSize(minPx, cellPx);
+        int max = maxPx > 0 ? Math.max(min, getLineSize(maxPx, cellPx)) : Integer.MAX_VALUE;
+        return Math.max(1, Math.min(maxCells, Math.max(min, Math.min(max, cells))));
+    }
+
+    /**
      * Width a new widget starts with, in columns.
      *
      * @param minWidthDp           {@link android.appwidget.AppWidgetProviderInfo#minWidth}, in dp
