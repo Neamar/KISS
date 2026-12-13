@@ -195,4 +195,40 @@ class WidgetUtilsTest {
             }
         }
     }
+
+    @Test
+    void initialWidthGuidelinesTable() {
+        // widgets designed for 1 to 4 launcher cells take 2 to 8 grid columns
+        assertThat(WidgetUtils.getInitialWidth(40, 0, 8), equalTo(2));
+        assertThat(WidgetUtils.getInitialWidth(110, 0, 8), equalTo(4));
+        assertThat(WidgetUtils.getInitialWidth(180, 0, 8), equalTo(6));
+        assertThat(WidgetUtils.getInitialWidth(250, 0, 8), equalTo(8));
+    }
+
+    @Test
+    void initialWidthWithoutMinWidthIsOneLauncherCell() {
+        assertThat(WidgetUtils.getInitialWidth(0, 0, 8), equalTo(2));
+    }
+
+    @Test
+    void initialWidthOfHugeWidgetIsFullWidth() {
+        assertThat(WidgetUtils.getInitialWidth(5000, 0, 8), equalTo(8));
+    }
+
+    @Test
+    void targetCellIsSquareBlockOfGridCells() {
+        // a 2x2 widget gets as many columns as lines
+        int lines = WidgetUtils.getLineSize(WidgetUtils.getMinHeight(0, 2, LINE_HEIGHT_PX), LINE_HEIGHT_PX);
+        assertThat(WidgetUtils.getInitialWidth(0, 2, 8), equalTo(lines));
+    }
+
+    @Test
+    void parseLegacyStackOnEightColumns() {
+        assertThat(WidgetUtils.parseCells("12-3", 8).toString(), equalTo("[12-0-0-8-3]"));
+    }
+
+    @Test
+    void parseClampsXOnEightColumns() {
+        assertThat(WidgetUtils.parseCells("1-7-0-3-1", 8).toString(), equalTo("[1-5-0-3-1]"));
+    }
 }
