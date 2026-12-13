@@ -97,17 +97,7 @@ class Widgets extends Forwarder {
         mAppWidgetHost = new WidgetHost(mainActivity, APPWIDGET_HOST_ID, this::onAppWidgetRemoved);
         widgetArea = mainActivity.findViewById(R.id.widgetLayout);
         widgetScroll = mainActivity.findViewById(R.id.widgetScroll);
-        widgetArea.setListener(new WidgetGrid.Listener() {
-            @Override
-            public void onDragStarted() {
-                mainActivity.dismissPopup();
-            }
-
-            @Override
-            public void onLayoutEdited() {
-                serializeState();
-            }
-        });
+        widgetArea.setListener(mainActivity::dismissPopup, this::serializeState);
 
         requestAppWidgetPicked = mainActivity.registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), this::appWidgetPicked);
         requestAppWidgetBound = mainActivity.registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), this::appWidgetBound);
@@ -304,7 +294,7 @@ class Widgets extends Forwarder {
             final AppWidgetProviderInfo currentAppWidgetInfo = mAppWidgetManager.getAppWidgetInfo(widgetWithMenuCurrentlyDisplayed.getAppWidgetId());
 
             ArrayAdapter<ListPopup.Item> popupMenuAdapter = new ArrayAdapter<>(mainActivity, R.layout.popup_list_item);
-            buildPopupMenu(mainActivity, popupMenuAdapter, currentAppWidgetInfo, widgetWithMenuCurrentlyDisplayed);
+            buildPopupMenu(mainActivity, popupMenuAdapter, currentAppWidgetInfo);
             ListPopup popupMenu = new ListPopup(mainActivity);
             popupMenu.setAdapter(popupMenuAdapter);
             popupMenu.setOnItemClickListener((adapter, view, position) -> {
@@ -321,7 +311,7 @@ class Widgets extends Forwarder {
         widgetArea.addView(hostView);
     }
 
-    private void buildPopupMenu(Context context, ArrayAdapter<ListPopup.Item> adapter, AppWidgetProviderInfo currentAppWidgetInfo, AppWidgetHostView widgetWithMenuCurrentlyDisplayed) {
+    private void buildPopupMenu(Context context, ArrayAdapter<ListPopup.Item> adapter, AppWidgetProviderInfo currentAppWidgetInfo) {
         if (isReconfigurable(currentAppWidgetInfo)) {
             adapter.add(new ListPopup.Item(context, R.string.menu_widget_settings));
         }
@@ -401,7 +391,7 @@ class Widgets extends Forwarder {
         int minWidthDp = Math.round(appWidgetInfo.minWidth / mainActivity.getResources().getDisplayMetrics().density);
         int width = WidgetUtils.getInitialWidth(minWidthDp, targetCellWidth, WidgetGrid.COLUMNS);
         addWidget(new WidgetUtils.Cell(appWidgetId, 0, widgetArea.getRowCount(), width,
-                Math.max(INITIAL_WIDGET_LINE_SIZE, getLineSize(getMinHeight(appWidgetInfo)))));
+                Math.max(INITIAL_WIDGET_LINE_SIZE, WidgetUtils.getLineSize(getMinHeight(appWidgetInfo), widgetArea.getRowHeight()))));
         serializeState();
 
         // Scroll the new widget into view.  When content fits the viewport
@@ -456,27 +446,12 @@ class Widgets extends Forwarder {
         }
     }
 
-    /**
-     * @param height
-     * @return calculated line size of given height
-     */
-    private int getLineSize(int height) {
-        return WidgetUtils.getLineSize(height, getLineHeight());
-    }
-
-    /**
-     * @return line height in pixel
-     */
-    private float getLineHeight() {
-        return widgetArea.getRowHeight();
-    }
-
     private int getMinHeight(AppWidgetProviderInfo appWidgetInfo) {
         int targetCellHeight = 0;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             targetCellHeight = appWidgetInfo.targetCellHeight;
         }
-        return WidgetUtils.getMinHeight(appWidgetInfo.minHeight, targetCellHeight, getLineHeight());
+        return WidgetUtils.getMinHeight(appWidgetInfo.minHeight, targetCellHeight, widgetArea.getRowHeight());
     }
 
     public void onDestroy() {

@@ -3,11 +3,8 @@ package fr.neamar.kiss.ui;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.ColorFilter;
 import android.graphics.Paint;
-import android.graphics.PixelFormat;
 import android.graphics.Rect;
-import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.transition.ChangeBounds;
 import android.transition.TransitionManager;
@@ -17,12 +14,11 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
-import android.widget.FrameLayout;
 
-import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import fr.neamar.kiss.UIColors;
@@ -40,12 +36,6 @@ public class WidgetGrid extends ViewGroup {
      * Columns are about as wide as rows are tall on a portrait phone
      */
     public static final int COLUMNS = 8;
-
-    public interface Listener {
-        void onDragStarted();
-
-        void onLayoutEdited();
-    }
 
     public static class LayoutParams extends ViewGroup.LayoutParams {
         public final Cell cell;
@@ -68,7 +58,7 @@ public class WidgetGrid extends ViewGroup {
     private final int touchSlop;
     private final int handleRadius;
     private float cellWidth;
-    private Listener listener;
+    private Runnable onDragStarted, onLayoutEdited;
 
     /**
      * Rows added below the widgets while dragging, to be able to drop there
@@ -83,7 +73,7 @@ public class WidgetGrid extends ViewGroup {
     private View armed;
     private View dragged;
     private int targetX, targetY;
-    private float downRawX = Float.NaN, downRawY, lastRawX, lastRawY;
+    private float downRawX, downRawY, lastRawX, lastRawY;
     private int downScrollY, scrollDirection;
     /**
      * Lowest row a widget can be dropped on: right below all others, so it can't end out of reach
@@ -93,6 +83,7 @@ public class WidgetGrid extends ViewGroup {
 
     // resize state
     private View resizing;
+    private final Paint framePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private boolean resizeInProgress;
     /**
      * A touch outside the handle ends resize mode, unless it becomes a two-finger scroll
@@ -109,14 +100,16 @@ public class WidgetGrid extends ViewGroup {
         rowHeight = Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 50, getResources().getDisplayMetrics()));
         touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
         handleRadius = DrawableUtils.dpToPx(context, 8);
+        framePaint.setStrokeWidth(handleRadius / 3f);
     }
 
     public int getRowHeight() {
         return rowHeight;
     }
 
-    public void setListener(Listener listener) {
-        this.listener = listener;
+    public void setListener(Runnable onDragStarted, Runnable onLayoutEdited) {
+        this.onDragStarted = onDragStarted;
+        this.onLayoutEdited = onLayoutEdited;
     }
 
     /**
@@ -160,22 +153,6 @@ public class WidgetGrid extends ViewGroup {
         return new Rect(Math.round(c.x * cellWidth), c.y * rowHeight, Math.round((c.x + c.w) * cellWidth), (c.y + c.h) * rowHeight);
     }
 
-    @Override
-    protected boolean checkLayoutParams(ViewGroup.LayoutParams p) {
-        return p instanceof LayoutParams;
-    }
-
-    @Override
-    protected ViewGroup.LayoutParams generateDefaultLayoutParams() {
-        // a cell can't be guessed: it holds the widget id that gets saved
-        throw new IllegalArgumentException("Widgets need a WidgetGrid.LayoutParams");
-    }
-
-    @Override
-    protected ViewGroup.LayoutParams generateLayoutParams(ViewGroup.LayoutParams p) {
-        return generateDefaultLayoutParams();
-    }
-
     /**
      * Snapshot cells of all children, to compute previews from the state the gesture started with
      */
@@ -216,6 +193,7 @@ public class WidgetGrid extends ViewGroup {
             }
         }
         requestLayout();
+        invalidate();
     }
 
     /**
@@ -223,13 +201,10 @@ public class WidgetGrid extends ViewGroup {
      */
     public void armDrag(View child) {
         armed = child;
-        downRawX = Float.NaN;
-        if (child instanceof WidgetView) {
-            // the events between touch down and long press may have gone to the widget content
-            downRawX = ((WidgetView) child).downRawX;
-            downRawY = ((WidgetView) child).downRawY;
-            downScrollY = getScrollParent().getScrollY();
-        }
+        // the events between touch down and long press may have gone to the widget content
+        downRawX = ((WidgetView) child).downRawX;
+        downRawY = ((WidgetView) child).downRawY;
+        downScrollY = getScrollParent().getScrollY();
     }
 
     /**
@@ -243,23 +218,16 @@ public class WidgetGrid extends ViewGroup {
         if (child != armed) {
             return false;
         }
-        if (action == MotionEvent.ACTION_CANCEL && dragged != null) {
+        if (action != MotionEvent.ACTION_CANCEL) {
             // a cancel can be synthetic, at (0, 0): drop where the last real event was
-            drop();
-            armed = null;
-            return false;
-        }
-        lastRawX = ev.getRawX();
-        lastRawY = ev.getRawY();
-        if (Float.isNaN(downRawX)) {
-            downRawX = lastRawX;
-            downRawY = lastRawY;
-            downScrollY = getScrollParent().getScrollY();
-        } else if (dragged == null && action == MotionEvent.ACTION_MOVE && Math.hypot(lastRawX - downRawX, lastRawY - downRawY) > touchSlop) {
-            startDrag(child);
-        }
-        if (dragged != null) {
-            updateDrag();
+            lastRawX = ev.getRawX();
+            lastRawY = ev.getRawY();
+            if (dragged == null && action == MotionEvent.ACTION_MOVE && Math.hypot(lastRawX - downRawX, lastRawY - downRawY) > touchSlop) {
+                startDrag(child);
+            }
+            if (dragged != null) {
+                updateDrag();
+            }
         }
         if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
             if (dragged != null) {
@@ -288,9 +256,7 @@ public class WidgetGrid extends ViewGroup {
                 maxDropRow = Math.max(maxDropRow, s.y + s.h);
             }
         }
-        if (listener != null) {
-            listener.onDragStarted();
-        }
+        onDragStarted.run();
     }
 
     private void updateDrag() {
@@ -306,13 +272,7 @@ public class WidgetGrid extends ViewGroup {
             targetY = y;
             preview(dragged, x, y, c.w, c.h);
         }
-        autoScroll();
-    }
-
-    /**
-     * Scroll while the finger is close to the top or bottom edge
-     */
-    private void autoScroll() {
+        // scroll while the finger is close to the top or bottom edge
         View scroll = getScrollParent();
         int[] location = new int[2];
         scroll.getLocationOnScreen(location);
@@ -324,10 +284,8 @@ public class WidgetGrid extends ViewGroup {
     }
 
     private void autoScrollStep() {
-        if (dragged != null) {
-            getScrollParent().scrollBy(0, scrollDirection * rowHeight / 6);
-            updateDrag();
-        }
+        getScrollParent().scrollBy(0, scrollDirection * rowHeight / 6);
+        updateDrag();
     }
 
     private View getScrollParent() {
@@ -350,9 +308,7 @@ public class WidgetGrid extends ViewGroup {
         child.setTranslationY(from.top + child.getTranslationY() - to.top);
         child.animate().translationX(0).translationY(0).alpha(1).setDuration(150);
         requestLayout();
-        if (listener != null) {
-            listener.onLayoutEdited();
-        }
+        onLayoutEdited.run();
     }
 
     /**
@@ -361,10 +317,9 @@ public class WidgetGrid extends ViewGroup {
     public void startResize(View child) {
         stopResize();
         resizing = child;
-        if (child instanceof FrameLayout) {
-            ((FrameLayout) child).setForeground(new ResizeFrame(UIColors.getPrimaryColor(getContext())));
-        }
+        framePaint.setColor(UIColors.getPrimaryColor(getContext()));
         excludeHandleFromSystemGestures(cell(child));
+        invalidate();
     }
 
     /**
@@ -372,13 +327,9 @@ public class WidgetGrid extends ViewGroup {
      */
     private void excludeHandleFromSystemGestures(@Nullable Cell c) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            List<Rect> rects = new ArrayList<>();
-            if (c != null) {
-                Rect b = bounds(c);
-                int size = handleRadius * 4;
-                rects.add(new Rect(b.right - size, b.bottom - size, b.right + size, b.bottom + size));
-            }
-            setSystemGestureExclusionRects(rects);
+            Rect b = c == null ? null : bounds(c);
+            int size = handleRadius * 4;
+            setSystemGestureExclusionRects(b == null ? Collections.emptyList() : Collections.singletonList(new Rect(b.right - size, b.bottom - size, b.right + size, b.bottom + size)));
         }
     }
 
@@ -388,13 +339,7 @@ public class WidgetGrid extends ViewGroup {
      */
     public void cancelEdit() {
         removeCallbacks(autoScroller);
-        if (dragged != null) {
-            dragged.setTranslationX(0);
-            dragged.setTranslationY(0);
-            dragged.setAlpha(1);
-            dragged = null;
-        }
-        armed = null;
+        dragged = armed = null;
         snapshot = null;
         extraRows = 0;
         stopResize();
@@ -404,12 +349,10 @@ public class WidgetGrid extends ViewGroup {
      * @return true if resize mode was active
      */
     public boolean stopResize() {
-        if (resizing instanceof FrameLayout) {
-            ((FrameLayout) resizing).setForeground(null);
-        }
         boolean wasResizing = resizing != null;
         if (wasResizing) {
             excludeHandleFromSystemGestures(null);
+            invalidate();
         }
         resizing = null;
         resizeInProgress = false;
@@ -419,9 +362,6 @@ public class WidgetGrid extends ViewGroup {
 
     @Override
     public boolean onInterceptTouchEvent(MotionEvent ev) {
-        if (resizing != null && resizing.getParent() != this) {
-            stopResize();
-        }
         // while resizing, touches are for the handle only
         return resizing != null;
     }
@@ -458,8 +398,8 @@ public class WidgetGrid extends ViewGroup {
                 break;
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_CANCEL:
-                if (resizeInProgress && listener != null) {
-                    listener.onLayoutEdited();
+                if (resizeInProgress) {
+                    onLayoutEdited.run();
                 }
                 resizeInProgress = false;
                 snapshot = null;
@@ -474,48 +414,26 @@ public class WidgetGrid extends ViewGroup {
     }
 
     /**
+     * Frame around the widget being resized, with a handle in its bottom right corner
+     */
+    @Override
+    protected void dispatchDraw(Canvas canvas) {
+        super.dispatchDraw(canvas);
+        if (resizing != null) {
+            float inset = framePaint.getStrokeWidth() / 2;
+            framePaint.setStyle(Paint.Style.STROKE);
+            canvas.drawRect(resizing.getLeft() + inset, resizing.getTop() + inset, resizing.getRight() - inset, resizing.getBottom() - inset, framePaint);
+            framePaint.setStyle(Paint.Style.FILL);
+            canvas.drawCircle(resizing.getRight() - handleRadius * 2, resizing.getBottom() - handleRadius * 2, handleRadius, framePaint);
+        }
+    }
+
+    /**
      * Clamp a size in cells to the widget limits given in pixels
      */
     private static int clamp(int cells, int minPx, int maxPx, float cellPx, int maxCells) {
         int min = WidgetUtils.getLineSize(minPx, cellPx);
         int max = maxPx > 0 ? Math.max(min, WidgetUtils.getLineSize(maxPx, cellPx)) : Integer.MAX_VALUE;
         return Math.max(1, Math.min(maxCells, Math.max(min, Math.min(max, cells))));
-    }
-
-    /**
-     * Frame around the widget being resized, with a handle in its bottom right corner
-     */
-    private class ResizeFrame extends Drawable {
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-
-        ResizeFrame(int color) {
-            paint.setColor(color);
-            paint.setStrokeWidth(handleRadius / 3f);
-        }
-
-        @Override
-        public void draw(@NonNull Canvas canvas) {
-            Rect b = getBounds();
-            float inset = paint.getStrokeWidth() / 2;
-            paint.setStyle(Paint.Style.STROKE);
-            canvas.drawRect(b.left + inset, b.top + inset, b.right - inset, b.bottom - inset, paint);
-            paint.setStyle(Paint.Style.FILL);
-            canvas.drawCircle(b.right - handleRadius * 2, b.bottom - handleRadius * 2, handleRadius, paint);
-        }
-
-        @Override
-        public void setAlpha(int alpha) {
-            paint.setAlpha(alpha);
-        }
-
-        @Override
-        public void setColorFilter(@Nullable ColorFilter colorFilter) {
-            paint.setColorFilter(colorFilter);
-        }
-
-        @Override
-        public int getOpacity() {
-            return PixelFormat.TRANSLUCENT;
-        }
     }
 }
