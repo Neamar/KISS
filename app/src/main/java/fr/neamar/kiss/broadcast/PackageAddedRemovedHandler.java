@@ -76,8 +76,7 @@ public class PackageAddedRemovedHandler extends BroadcastReceiver {
             }
             KissApplication.getApplication(ctx).resetIconsHandler();
 
-            boolean isAnyPackageVisible = isAnyPackageVisible(ctx, packageNames, user);
-            if (isAnyPackageVisible) {
+            if (needsReload(ctx, packageNames, user)) {
                 KissApplication.getApplication(ctx).getDataHandler().reload(new PackageNameFilter(packageNames), APPS, SHORTCUTS);
             }
         }
@@ -146,12 +145,10 @@ public class PackageAddedRemovedHandler extends BroadcastReceiver {
     }
 
     /**
-     * @param ctx
-     * @param packageNames
-     * @param userHandle
-     * @return true, if any of packages is not excluded from KISS, or has no activity for launching (e.g. it was just disabled)
+     * @return true if any package must be reloaded: it has a launching activity that is not excluded from KISS,
+     * or it has none (e.g. it was just disabled), so its cached entries must be dropped
      */
-    private static boolean isAnyPackageVisible(Context ctx, String[] packageNames, UserHandle userHandle) {
+    private static boolean needsReload(Context ctx, String[] packageNames, UserHandle userHandle) {
         Set<String> excludedApps = KissApplication.getApplication(ctx).getDataHandler().getExcluded();
         for (String packageName : packageNames) {
             ComponentName launchingComponent = PackageManagerUtils.getLaunchingComponent(ctx, packageName, userHandle);
