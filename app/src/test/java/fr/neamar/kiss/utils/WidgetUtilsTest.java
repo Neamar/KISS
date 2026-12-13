@@ -101,33 +101,22 @@ class WidgetUtilsTest {
         assertThat(cells.toString(), equalTo("[5-0-1000-4-1000]"));
     }
 
-    private static final float COLUMN_WIDTH_PX = 250f;
-
     @Test
     void initialWidthFromTargetCellWidth() {
-        assertThat(WidgetUtils.getInitialWidth(10, 2, COLUMN_WIDTH_PX, 4), equalTo(2));
+        assertThat(WidgetUtils.getInitialWidth(10, 2, 8), equalTo(4));
     }
 
     @Test
     void initialWidthFromTargetCellWidthIsClampedToGrid() {
-        assertThat(WidgetUtils.getInitialWidth(10, 5, COLUMN_WIDTH_PX, 4), equalTo(4));
+        assertThat(WidgetUtils.getInitialWidth(10, 5, 8), equalTo(8));
     }
 
     @Test
-    void initialWidthFromMinWidthRoundsUp() {
-        assertThat(WidgetUtils.getInitialWidth(250, 0, COLUMN_WIDTH_PX, 4), equalTo(1));
-        assertThat(WidgetUtils.getInitialWidth(251, 0, COLUMN_WIDTH_PX, 4), equalTo(2));
-        assertThat(WidgetUtils.getInitialWidth(5000, 0, COLUMN_WIDTH_PX, 4), equalTo(4));
-    }
-
-    @Test
-    void initialWidthWithoutMinWidthIsOneColumn() {
-        assertThat(WidgetUtils.getInitialWidth(0, 0, COLUMN_WIDTH_PX, 4), equalTo(1));
-    }
-
-    @Test
-    void initialWidthIsFullWidthWhenGridIsNotLaidOut() {
-        assertThat(WidgetUtils.getInitialWidth(10, 0, 0, 4), equalTo(4));
+    void initialWidthFromMinWidthUsesDesignGuidelines() {
+        // minWidth = 70 * cells - 30
+        assertThat(WidgetUtils.getInitialWidth(250, 0, 8), equalTo(8));
+        assertThat(WidgetUtils.getInitialWidth(251, 0, 8), equalTo(8));
+        assertThat(WidgetUtils.getInitialWidth(180, 0, 8), equalTo(6));
     }
 
     @Test

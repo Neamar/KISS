@@ -15,9 +15,10 @@ import java.util.Set;
  */
 public final class WidgetUtils {
     /**
-     * A launcher cell, used by {@link android.appwidget.AppWidgetProviderInfo#targetCellHeight}, is about two KISS lines tall
+     * A launcher cell, used by {@link android.appwidget.AppWidgetProviderInfo#targetCellWidth} and
+     * {@link android.appwidget.AppWidgetProviderInfo#targetCellHeight}, is about two KISS grid cells wide and tall
      */
-    private static final int LINES_PER_TARGET_CELL = 2;
+    private static final int CELLS_PER_LAUNCHER_CELL = 2;
 
     private WidgetUtils() {
     }
@@ -43,7 +44,7 @@ public final class WidgetUtils {
      */
     public static int getMinHeight(int minHeightPx, int targetCellHeightCells, float lineHeightPx) {
         if (targetCellHeightCells > 0) {
-            return (int) (targetCellHeightCells * LINES_PER_TARGET_CELL * lineHeightPx);
+            return (int) (targetCellHeightCells * CELLS_PER_LAUNCHER_CELL * lineHeightPx);
         } else if (minHeightPx == 0) {
             return 0;
         } else {
@@ -54,21 +55,15 @@ public final class WidgetUtils {
     /**
      * Width a new widget starts with, in columns.
      *
-     * @param minWidthPx            {@link android.appwidget.AppWidgetProviderInfo#minWidth}
-     * @param targetCellWidthCells  {@link android.appwidget.AppWidgetProviderInfo#targetCellWidth} (0 if unsupported)
-     * @param columnWidthPx         width of a grid column, 0 if unknown yet
-     * @param columns               number of columns in the grid
+     * @param minWidthDp           {@link android.appwidget.AppWidgetProviderInfo#minWidth}, in dp
+     * @param targetCellWidthCells {@link android.appwidget.AppWidgetProviderInfo#targetCellWidth} (0 if unsupported), in launcher cells
+     * @param columns              number of columns in the grid
      */
-    public static int getInitialWidth(int minWidthPx, int targetCellWidthCells, float columnWidthPx, int columns) {
-        int width;
-        if (targetCellWidthCells > 0) {
-            width = targetCellWidthCells;
-        } else if (columnWidthPx > 0) {
-            width = getLineSize(minWidthPx, columnWidthPx);
-        } else {
-            width = columns;
-        }
-        return Math.max(1, Math.min(columns, width));
+    public static int getInitialWidth(int minWidthDp, int targetCellWidthCells, int columns) {
+        // minWidth is a minimum: get the launcher cells it was designed for with the
+        // widget design guidelines formula, minWidth = 70 * cells - 30
+        int launcherCells = targetCellWidthCells > 0 ? targetCellWidthCells : (int) Math.ceil((minWidthDp + 30) / 70.0);
+        return Math.max(1, Math.min(columns, launcherCells * CELLS_PER_LAUNCHER_CELL));
     }
 
     /**

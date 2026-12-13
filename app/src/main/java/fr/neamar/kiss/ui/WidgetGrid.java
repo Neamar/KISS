@@ -36,7 +36,10 @@ import fr.neamar.kiss.utils.WidgetUtils.Cell;
  * Widgets overlapping a moved or resized widget are pushed down.
  */
 public class WidgetGrid extends ViewGroup {
-    public static final int COLUMNS = 4;
+    /**
+     * Columns are about as wide as rows are tall on a portrait phone
+     */
+    public static final int COLUMNS = 8;
 
     public interface Listener {
         void onDragStarted();
