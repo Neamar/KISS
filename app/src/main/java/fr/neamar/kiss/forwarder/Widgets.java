@@ -295,7 +295,7 @@ class Widgets extends Forwarder {
         hostView.setLayoutParams(new WidgetGrid.LayoutParams(cell,
                 Math.min(appWidgetInfo.minWidth, appWidgetInfo.minResizeWidth),
                 Math.min(getMinHeight(appWidgetInfo), appWidgetInfo.minResizeHeight),
-                maxWidth, maxHeight, appWidgetInfo.resizeMode));
+                maxWidth, maxHeight));
         hostView.setOnTouchListener(widgetArea::onChildTouch);
 
         hostView.setLongClickable(true);
@@ -325,9 +325,8 @@ class Widgets extends Forwarder {
         if (isReconfigurable(currentAppWidgetInfo)) {
             adapter.add(new ListPopup.Item(context, R.string.menu_widget_settings));
         }
-        if (currentAppWidgetInfo != null && currentAppWidgetInfo.resizeMode != AppWidgetProviderInfo.RESIZE_NONE) {
-            adapter.add(new ListPopup.Item(context, R.string.menu_widget_resize));
-        }
+        // resizeMode is ignored: KISS sizes new widgets itself, locking an axis could trap them at that size
+        adapter.add(new ListPopup.Item(context, R.string.menu_widget_resize));
         adapter.add(new ListPopup.Item(context, R.string.menu_widget_remove));
     }
 

@@ -1,7 +1,6 @@
 package fr.neamar.kiss.ui;
 
 import android.annotation.SuppressLint;
-import android.appwidget.AppWidgetProviderInfo;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
@@ -51,19 +50,14 @@ public class WidgetGrid extends ViewGroup {
          * Size limits declared by the widget, in pixels; a max of 0 means unlimited
          */
         final int minWidth, minHeight, maxWidth, maxHeight;
-        /**
-         * {@link AppWidgetProviderInfo#resizeMode}
-         */
-        final int resizeMode;
 
-        public LayoutParams(Cell cell, int minWidth, int minHeight, int maxWidth, int maxHeight, int resizeMode) {
+        public LayoutParams(Cell cell, int minWidth, int minHeight, int maxWidth, int maxHeight) {
             super(MATCH_PARENT, MATCH_PARENT);
             this.cell = cell;
             this.minWidth = minWidth;
             this.minHeight = minHeight;
             this.maxWidth = maxWidth;
             this.maxHeight = maxHeight;
-            this.resizeMode = resizeMode;
         }
     }
 
@@ -453,12 +447,6 @@ public class WidgetGrid extends ViewGroup {
                     LayoutParams lp = (LayoutParams) resizing.getLayoutParams();
                     int w = clamp(Math.round((ev.getX() - handleOffsetX) / cellWidth - c.x), lp.minWidth, lp.maxWidth, cellWidth, COLUMNS - c.x);
                     int h = clamp(Math.round((ev.getY() - handleOffsetY) / rowHeight - c.y), lp.minHeight, lp.maxHeight, rowHeight, Integer.MAX_VALUE);
-                    if ((lp.resizeMode & AppWidgetProviderInfo.RESIZE_HORIZONTAL) == 0) {
-                        w = c.w;
-                    }
-                    if ((lp.resizeMode & AppWidgetProviderInfo.RESIZE_VERTICAL) == 0) {
-                        h = c.h;
-                    }
                     if (w != c.w || h != c.h) {
                         preview(resizing, c.x, c.y, w, h);
                         excludeHandleFromSystemGestures(c);
