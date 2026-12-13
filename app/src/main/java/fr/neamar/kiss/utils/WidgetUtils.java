@@ -1,5 +1,11 @@
 package fr.neamar.kiss.utils;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
 /**
  * Pure helpers for widget line arithmetic.
  *
@@ -37,6 +43,97 @@ public final class WidgetUtils {
             return 0;
         } else {
             return (int) (getLineSize(minHeightPx, lineHeightPx) * lineHeightPx);
+        }
+    }
+
+    /**
+     * Position of a widget in the grid, in cells
+     */
+    public static final class Cell {
+        public final int id;
+        public int x, y, w, h;
+
+        public Cell(int id, int x, int y, int w, int h) {
+            this.id = id;
+            this.x = x;
+            this.y = y;
+            this.w = w;
+            this.h = h;
+        }
+
+        boolean overlaps(Cell o) {
+            return x < o.x + o.w && o.x < x + w && y < o.y + o.h && o.y < y + h;
+        }
+
+        @Override
+        public String toString() {
+            return id + "-" + x + "-" + y + "-" + w + "-" + h;
+        }
+    }
+
+    /**
+     * Parse widgets preference: "id-x-y-w-h" entries separated by ";".
+     * Legacy "id-lines" entries (full width stack) are placed below each other.
+     */
+    public static List<Cell> parseCells(String pref, int columns) {
+        // far beyond any real layout, keeps pixel positions from overflowing
+        final int maxRows = 1000;
+        List<Cell> cells = new ArrayList<>();
+        Set<Integer> ids = new HashSet<>();
+        int nextY = 0;
+        for (String entry : pref.split(";")) {
+            String[] conf = entry.split("-");
+            try {
+                Cell cell;
+                if (conf.length == 2) {
+                    cell = new Cell(Integer.parseInt(conf[0]), 0, nextY, columns, Integer.parseInt(conf[1]));
+                } else if (conf.length == 5) {
+                    cell = new Cell(Integer.parseInt(conf[0]), Integer.parseInt(conf[1]), Integer.parseInt(conf[2]), Integer.parseInt(conf[3]), Integer.parseInt(conf[4]));
+                } else {
+                    continue;
+                }
+                // keep stored values inside the grid
+                cell.w = Math.max(1, Math.min(columns, cell.w));
+                cell.x = Math.max(0, Math.min(columns - cell.w, cell.x));
+                cell.y = Math.max(0, Math.min(maxRows, cell.y));
+                cell.h = Math.max(1, Math.min(maxRows, cell.h));
+                if (ids.add(cell.id)) {
+                    nextY = Math.max(nextY, cell.y + cell.h);
+                    cells.add(cell);
+                }
+            } catch (NumberFormatException e) {
+                // skip corrupted entry
+            }
+        }
+        if (!cells.isEmpty()) {
+            // resolve overlapping entries
+            pushDown(cells, cells.get(0));
+        }
+        return cells;
+    }
+
+    /**
+     * Push down every cell overlapping {@code moved} (and those they then overlap),
+     * so no cell overlaps another. Cells only ever move down, keeping their order.
+     */
+    public static void pushDown(List<Cell> cells, Cell moved) {
+        List<Cell> others = new ArrayList<>(cells);
+        others.remove(moved);
+        Collections.sort(others, (a, b) -> a.y != b.y ? Integer.compare(a.y, b.y) : Integer.compare(a.x, b.x));
+        List<Cell> placed = new ArrayList<>();
+        placed.add(moved);
+        for (Cell cell : others) {
+            boolean pushed;
+            do {
+                pushed = false;
+                for (Cell p : placed) {
+                    if (cell.overlaps(p)) {
+                        cell.y = p.y + p.h;
+                        pushed = true;
+                    }
+                }
+            } while (pushed);
+            placed.add(cell);
         }
     }
 }

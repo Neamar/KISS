@@ -560,6 +560,8 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
     private void handleOnBackPressed() {
         if (mPopup != null) {
             mPopup.dismiss();
+        } else if (forwarderManager.stopWidgetResize(null)) {
+            // resize mode ended, nothing else to do
         } else if (isViewingAllApps()) {
             displayKissBar(false);
         } else if (!TextUtils.isEmpty(searchEditText.getText()) || isKissDefaultLauncher()) {
@@ -679,6 +681,7 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
     @Override
     public boolean dispatchTouchEvent(MotionEvent ev) {
         if (ev.getAction() == MotionEvent.ACTION_DOWN) {
+            forwarderManager.stopWidgetResize(ev);
             hideKeyboardTouchStart = null;
             View v = getCurrentFocus();
             if (v instanceof SearchEditText) {

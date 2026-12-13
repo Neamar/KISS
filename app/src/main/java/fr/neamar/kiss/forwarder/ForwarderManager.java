@@ -67,6 +67,7 @@ public class ForwarderManager extends Forwarder {
     }
 
     public void onPause() {
+        widgetsForwarder.stopResize(null);
         experienceTweaks.onPause();
         notificationForwarder.onPause();
     }
@@ -93,6 +94,13 @@ public class ForwarderManager extends Forwarder {
     public boolean onTouch(View view, MotionEvent event) {
         experienceTweaks.onTouch(event);
         return liveWallpaperForwarder.onTouch(view, event);
+    }
+
+    /**
+     * @see Widgets#stopResize(MotionEvent)
+     */
+    public boolean stopWidgetResize(@Nullable MotionEvent ev) {
+        return widgetsForwarder.stopResize(ev);
     }
 
     public void onDataSetChanged() {

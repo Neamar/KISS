@@ -213,10 +213,10 @@ As best as possible, only actual KISS code is tested, not standard Android syste
 - [ ] A single tap anywhere on a widget reaches the widget (including the center of the screen; config-taps work)
 - [ ] A widget containing its own vertical list (e.g. agenda/calendar) scrolls its inner list normally with one finger
 - [ ] Gestures on empty areas behave exactly as in non-minimalistic KISS: tap reveals history/favorites as configured, double tap locks (or shows the accessibility prompt), long press and swipes trigger their configured actions (e.g. swipe down opens notifications)
-- [ ] By default ("Space between widgets" = 0), stacked widgets touch with no gap; a non-zero value adds visible spacing
-- [ ] Home screen setting "Space between widgets": changing it updates existing widget spacing immediately after leaving settings; the row is disabled (not clickable) while "Minimalistic UI" is off
-- [ ] After scrolling, long-press menu actions (resize, move up/down, reconfigure, remove) apply to the correct widget
-- [ ] Widget order is preserved after rotation and after process death
+- [ ] After scrolling, long-press menu actions (resize, reconfigure, remove) apply to the correct widget
+- [ ] Long-press then move drags a widget anywhere on the 4-column grid (gaps allowed), widgets in the way are pushed down live and come back if the drag goes elsewhere; dragging close to the top/bottom edge scrolls
+- [ ] Long-press then release without moving keeps the menu open; "Resize" shows a frame with a corner handle, dragging it resizes within the widget's min/max size; a tap elsewhere ends resizing
+- [ ] Widget positions and sizes are preserved after rotation and after process death; widgets from a previous version show as a full-width stack
 
 #### Portrait / landscape
 
