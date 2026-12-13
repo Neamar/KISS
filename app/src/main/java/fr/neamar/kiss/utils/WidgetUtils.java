@@ -103,26 +103,34 @@ public final class WidgetUtils {
         int nextY = 0;
         for (String entry : pref.split(";")) {
             String[] conf = entry.split("-");
+            int id;
             try {
-                Cell cell;
+                id = Integer.parseInt(conf[0]);
+            } catch (NumberFormatException e) {
+                // no widget to keep
+                continue;
+            }
+            Cell cell;
+            try {
                 if (conf.length == 2) {
-                    cell = new Cell(Integer.parseInt(conf[0]), 0, nextY, columns, Integer.parseInt(conf[1]));
+                    cell = new Cell(id, 0, nextY, columns, Integer.parseInt(conf[1]));
                 } else if (conf.length == 5) {
-                    cell = new Cell(Integer.parseInt(conf[0]), Integer.parseInt(conf[1]), Integer.parseInt(conf[2]), Integer.parseInt(conf[3]), Integer.parseInt(conf[4]));
+                    cell = new Cell(id, Integer.parseInt(conf[1]), Integer.parseInt(conf[2]), Integer.parseInt(conf[3]), Integer.parseInt(conf[4]));
                 } else {
-                    continue;
-                }
-                // keep stored values inside the grid
-                cell.w = Math.max(1, Math.min(columns, cell.w));
-                cell.x = Math.max(0, Math.min(columns - cell.w, cell.x));
-                cell.y = Math.max(0, Math.min(maxRows, cell.y));
-                cell.h = Math.max(1, Math.min(maxRows, cell.h));
-                if (ids.add(cell.id)) {
-                    nextY = Math.max(nextY, cell.y + cell.h);
-                    cells.add(cell);
+                    throw new NumberFormatException(entry);
                 }
             } catch (NumberFormatException e) {
-                // skip corrupted entry
+                // corrupted position: keep the widget, as unlisted widgets get deleted
+                cell = new Cell(id, 0, nextY, columns, 2);
+            }
+            // keep stored values inside the grid
+            cell.w = Math.max(1, Math.min(columns, cell.w));
+            cell.x = Math.max(0, Math.min(columns - cell.w, cell.x));
+            cell.y = Math.max(0, Math.min(maxRows, cell.y));
+            cell.h = Math.max(1, Math.min(maxRows, cell.h));
+            if (ids.add(cell.id)) {
+                nextY = Math.max(nextY, cell.y + cell.h);
+                cells.add(cell);
             }
         }
         if (!cells.isEmpty()) {

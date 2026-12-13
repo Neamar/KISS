@@ -121,7 +121,8 @@ class Widgets extends Forwarder {
      */
     boolean stopResize(@Nullable MotionEvent ev) {
         Rect area = new Rect();
-        if (ev != null && widgetScroll.getGlobalVisibleRect(area) && area.contains((int) ev.getRawX(), (int) ev.getRawY())) {
+        // window coordinates on both sides
+        if (ev != null && widgetScroll.getGlobalVisibleRect(area) && area.contains((int) ev.getX(), (int) ev.getY())) {
             // the grid handles touches on itself
             return false;
         }
@@ -247,7 +248,8 @@ class Widgets extends Forwarder {
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
             int[] hostWidgetIds = mAppWidgetHost.getAppWidgetIds();
             for (int hostWidgetId : hostWidgetIds) {
-                if (!idsUsed.contains(hostWidgetId)) {
+                // the widget being added is not saved yet
+                if (!idsUsed.contains(hostWidgetId) && hostWidgetId != pendingAppWidgetId) {
                     mAppWidgetHost.deleteAppWidgetId(hostWidgetId);
                 }
             }
@@ -329,6 +331,7 @@ class Widgets extends Forwarder {
         if (stringId == R.string.menu_widget_settings) {
             reConfigureAppWidget(widgetWithMenuCurrentlyDisplayed.getAppWidgetId());
         } else if (stringId == R.string.menu_widget_remove) {
+            widgetArea.cancelEdit();
             parent.removeView(widgetWithMenuCurrentlyDisplayed);
             mAppWidgetHost.deleteAppWidgetId(widgetWithMenuCurrentlyDisplayed.getAppWidgetId());
             serializeState();

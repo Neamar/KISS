@@ -101,6 +101,8 @@ public class WidgetGrid extends ViewGroup {
         touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
         handleRadius = DrawableUtils.dpToPx(context, 8);
         framePaint.setStrokeWidth(handleRadius / 3f);
+        // extra fingers go to the widget already touched, so another widget can't start a gesture mid-drag
+        setMotionEventSplittingEnabled(false);
     }
 
     public int getRowHeight() {
@@ -200,6 +202,9 @@ public class WidgetGrid extends ViewGroup {
      * The given child was long pressed: moving the finger now drags it
      */
     public void armDrag(View child) {
+        if (dragged != null) {
+            return;
+        }
         armed = child;
         // the events between touch down and long press may have gone to the widget content
         downRawX = ((WidgetView) child).downRawX;
@@ -239,16 +244,15 @@ public class WidgetGrid extends ViewGroup {
     }
 
     private void startDrag(View child) {
-        stopResize();
         dragged = child;
         Cell c = cell(child);
         targetX = c.x;
         targetY = c.y;
         extraRows = c.h;
-        child.bringToFront();
+        // above other widgets, without reordering children
+        child.setTranslationZ(1);
         child.setAlpha(.8f);
         requestDisallowInterceptTouchEvent(true);
-        // bringToFront reordered children
         takeSnapshot();
         maxDropRow = 0;
         for (Cell s : snapshot) {
@@ -306,7 +310,9 @@ public class WidgetGrid extends ViewGroup {
         Rect to = bounds(c);
         child.setTranslationX(from.left + child.getTranslationX() - to.left);
         child.setTranslationY(from.top + child.getTranslationY() - to.top);
-        child.animate().translationX(0).translationY(0).alpha(1).setDuration(150);
+        child.animate().translationX(0).translationY(0).translationZ(0).alpha(1).setDuration(150);
+        // a running push animation suppresses layout: starting a new transition pauses it, so the drop is laid out now
+        TransitionManager.beginDelayedTransition(this, new ChangeBounds().setDuration(150).excludeTarget(child, true));
         requestLayout();
         onLayoutEdited.run();
     }
@@ -350,6 +356,10 @@ public class WidgetGrid extends ViewGroup {
      */
     public boolean stopResize() {
         boolean wasResizing = resizing != null;
+        if (resizeInProgress) {
+            // handle released by something else than the finger (back, pause): keep what is displayed
+            onLayoutEdited.run();
+        }
         if (wasResizing) {
             excludeHandleFromSystemGestures(null);
             invalidate();
