@@ -396,8 +396,10 @@ class Widgets extends Forwarder {
             return;
         }
 
-        // new widgets are full width, below all others
-        addWidget(new WidgetUtils.Cell(appWidgetId, 0, widgetArea.getRowCount(), WidgetGrid.COLUMNS,
+        // new widgets start at their declared size, below all others
+        int targetCellWidth = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ? appWidgetInfo.targetCellWidth : 0;
+        int width = WidgetUtils.getInitialWidth(appWidgetInfo.minWidth, targetCellWidth, widgetArea.getWidth() / (float) WidgetGrid.COLUMNS, WidgetGrid.COLUMNS);
+        addWidget(new WidgetUtils.Cell(appWidgetId, 0, widgetArea.getRowCount(), width,
                 Math.max(INITIAL_WIDGET_LINE_SIZE, getLineSize(getMinHeight(appWidgetInfo)))));
         serializeState();
 

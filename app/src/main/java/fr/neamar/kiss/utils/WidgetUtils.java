@@ -14,6 +14,11 @@ import java.util.Set;
  * the JVM and hold no Android framework dependencies.
  */
 public final class WidgetUtils {
+    /**
+     * A launcher cell, used by {@link android.appwidget.AppWidgetProviderInfo#targetCellHeight}, is about two KISS lines tall
+     */
+    private static final int LINES_PER_TARGET_CELL = 2;
+
     private WidgetUtils() {
     }
 
@@ -32,18 +37,38 @@ public final class WidgetUtils {
      * Effective minimum height of a widget, snapped to whole lines.
      *
      * @param minHeightPx          {@link android.appwidget.AppWidgetProviderInfo#minHeight}
-     * @param targetCellHeightCells {@link android.appwidget.AppWidgetProviderInfo#targetCellHeight} (0 if unsupported)
+     * @param targetCellHeightCells {@link android.appwidget.AppWidgetProviderInfo#targetCellHeight} (0 if unsupported), in launcher cells
      * @param lineHeightPx         height of a single line in pixels
      * @return minimum height in pixels
      */
     public static int getMinHeight(int minHeightPx, int targetCellHeightCells, float lineHeightPx) {
         if (targetCellHeightCells > 0) {
-            return (int) (targetCellHeightCells * lineHeightPx);
+            return (int) (targetCellHeightCells * LINES_PER_TARGET_CELL * lineHeightPx);
         } else if (minHeightPx == 0) {
             return 0;
         } else {
             return (int) (getLineSize(minHeightPx, lineHeightPx) * lineHeightPx);
         }
+    }
+
+    /**
+     * Width a new widget starts with, in columns.
+     *
+     * @param minWidthPx            {@link android.appwidget.AppWidgetProviderInfo#minWidth}
+     * @param targetCellWidthCells  {@link android.appwidget.AppWidgetProviderInfo#targetCellWidth} (0 if unsupported)
+     * @param columnWidthPx         width of a grid column, 0 if unknown yet
+     * @param columns               number of columns in the grid
+     */
+    public static int getInitialWidth(int minWidthPx, int targetCellWidthCells, float columnWidthPx, int columns) {
+        int width;
+        if (targetCellWidthCells > 0) {
+            width = targetCellWidthCells;
+        } else if (columnWidthPx > 0) {
+            width = getLineSize(minWidthPx, columnWidthPx);
+        } else {
+            width = columns;
+        }
+        return Math.max(1, Math.min(columns, width));
     }
 
     /**

@@ -39,8 +39,8 @@ class WidgetUtilsTest {
 
     @Test
     void minHeightFromTargetCellHeight() {
-        // API S+ widgets declare their preferred size in cells
-        assertThat(WidgetUtils.getMinHeight(1000, 3, LINE_HEIGHT_PX), equalTo(450));
+        // API S+ widgets declare their preferred size in launcher cells, two lines each
+        assertThat(WidgetUtils.getMinHeight(1000, 3, LINE_HEIGHT_PX), equalTo(900));
     }
 
     @Test
