@@ -223,6 +223,12 @@ public class WidgetGrid extends ViewGroup {
         if (child != armed) {
             return false;
         }
+        if (action == MotionEvent.ACTION_POINTER_DOWN && dragged != null) {
+            // events now hold another finger, which could be the only one left: drop where the dragging finger is
+            drop();
+            armed = null;
+            return false;
+        }
         if (action != MotionEvent.ACTION_CANCEL) {
             // a cancel can be synthetic, at (0, 0): drop where the last real event was
             lastRawX = ev.getRawX();
@@ -394,6 +400,14 @@ public class WidgetGrid extends ViewGroup {
                 handleOffsetX = ev.getX() - resizing.getRight();
                 handleOffsetY = ev.getY() - resizing.getBottom();
                 requestDisallowInterceptTouchEvent(true);
+                break;
+            case MotionEvent.ACTION_POINTER_DOWN:
+                // a second finger ends the resize, so the handle can't jump to it
+                if (resizeInProgress) {
+                    onLayoutEdited.run();
+                    resizeInProgress = false;
+                    snapshot = null;
+                }
                 break;
             case MotionEvent.ACTION_MOVE:
                 if (resizeInProgress) {

@@ -287,4 +287,9 @@ class WidgetUtilsTest {
     void parseCapsHugeLegacyEntry() {
         assertThat(WidgetUtils.parseCells("4-99999999", 8).toString(), equalTo("[4-0-0-8-1000]"));
     }
+
+    @Test
+    void parseSkipsSeparatorOnlyEntries() {
+        assertThat(WidgetUtils.parseCells("-;--;9-0-0-4-4", 8).toString(), equalTo("[9-0-0-4-4]"));
+    }
 }

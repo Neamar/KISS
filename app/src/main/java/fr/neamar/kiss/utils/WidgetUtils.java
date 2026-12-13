@@ -120,7 +120,8 @@ public final class WidgetUtils {
             String[] conf = entry.split("-");
             int id;
             try {
-                id = Integer.parseInt(conf[0]);
+                // "-" splits into no fields at all
+                id = Integer.parseInt(conf.length > 0 ? conf[0] : "");
             } catch (NumberFormatException e) {
                 // no widget to keep
                 continue;
