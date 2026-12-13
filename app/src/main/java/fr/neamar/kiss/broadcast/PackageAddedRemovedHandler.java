@@ -149,7 +149,7 @@ public class PackageAddedRemovedHandler extends BroadcastReceiver {
      * @param ctx
      * @param packageNames
      * @param userHandle
-     * @return true, if any of packages has activity for launching and is not excluded from KISS
+     * @return true, if any of packages is not excluded from KISS, or has no activity for launching (e.g. it was just disabled)
      */
     private static boolean isAnyPackageVisible(Context ctx, String[] packageNames, UserHandle userHandle) {
         Set<String> excludedApps = KissApplication.getApplication(ctx).getDataHandler().getExcluded();
@@ -160,6 +160,10 @@ public class PackageAddedRemovedHandler extends BroadcastReceiver {
                 if (!isExcluded) {
                     return true;
                 }
+            } else {
+                // no launching activity (e.g. the app was disabled), so exclusion is unknown:
+                // reload to drop its cached entries
+                return true;
             }
         }
         return false;
