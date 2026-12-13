@@ -100,4 +100,110 @@ class WidgetUtilsTest {
         List<WidgetUtils.Cell> cells = WidgetUtils.parseCells("5-0-2147483647-4-99999;5-0-0-1-1", 4);
         assertThat(cells.toString(), equalTo("[5-0-1000-4-1000]"));
     }
+
+    private static final float COLUMN_WIDTH_PX = 250f;
+
+    @Test
+    void initialWidthFromTargetCellWidth() {
+        assertThat(WidgetUtils.getInitialWidth(10, 2, COLUMN_WIDTH_PX, 4), equalTo(2));
+    }
+
+    @Test
+    void initialWidthFromTargetCellWidthIsClampedToGrid() {
+        assertThat(WidgetUtils.getInitialWidth(10, 5, COLUMN_WIDTH_PX, 4), equalTo(4));
+    }
+
+    @Test
+    void initialWidthFromMinWidthRoundsUp() {
+        assertThat(WidgetUtils.getInitialWidth(250, 0, COLUMN_WIDTH_PX, 4), equalTo(1));
+        assertThat(WidgetUtils.getInitialWidth(251, 0, COLUMN_WIDTH_PX, 4), equalTo(2));
+        assertThat(WidgetUtils.getInitialWidth(5000, 0, COLUMN_WIDTH_PX, 4), equalTo(4));
+    }
+
+    @Test
+    void initialWidthWithoutMinWidthIsOneColumn() {
+        assertThat(WidgetUtils.getInitialWidth(0, 0, COLUMN_WIDTH_PX, 4), equalTo(1));
+    }
+
+    @Test
+    void initialWidthIsFullWidthWhenGridIsNotLaidOut() {
+        assertThat(WidgetUtils.getInitialWidth(10, 0, 0, 4), equalTo(4));
+    }
+
+    @Test
+    void minHeightFromOneTargetCellIsTwoLines() {
+        assertThat(WidgetUtils.getMinHeight(0, 1, LINE_HEIGHT_PX), equalTo(300));
+    }
+
+    @Test
+    void parseEmptyPref() {
+        assertThat(WidgetUtils.parseCells("", 4).size(), equalTo(0));
+    }
+
+    @Test
+    void parseLegacyAfterGridEntryGoesBelowIt() {
+        List<WidgetUtils.Cell> cells = WidgetUtils.parseCells("1-0-0-2-2;2-3", 4);
+        assertThat(cells.toString(), equalTo("[1-0-0-2-2, 2-0-2-4-3]"));
+    }
+
+    @Test
+    void parseRoundTrip() {
+        String pref = "1-0-0-3-3;2-3-0-1-2;3-0-3-4-1;4-1-6-2-2";
+        List<WidgetUtils.Cell> cells = WidgetUtils.parseCells(pref, 4);
+        StringBuilder serialized = new StringBuilder();
+        for (WidgetUtils.Cell cell : cells) {
+            serialized.append(serialized.length() == 0 ? "" : ";").append(cell);
+        }
+        assertThat(serialized.toString(), equalTo(pref));
+    }
+
+    @Test
+    void pushDownMovesWidgetAboveBelowMovedOne() {
+        // moving a widget up onto another sends the other one below it
+        WidgetUtils.Cell top = new WidgetUtils.Cell(1, 0, 0, 4, 2);
+        WidgetUtils.Cell moved = new WidgetUtils.Cell(2, 0, 1, 4, 2);
+        List<WidgetUtils.Cell> cells = new ArrayList<>(Arrays.asList(top, moved));
+        WidgetUtils.pushDown(cells, moved);
+        assertThat(cells.toString(), equalTo("[1-0-3-4-2, 2-0-1-4-2]"));
+    }
+
+    @Test
+    void pushDownLeavesSideBySideWidgetsAlone() {
+        WidgetUtils.Cell left = new WidgetUtils.Cell(1, 0, 0, 3, 3);
+        WidgetUtils.Cell right = new WidgetUtils.Cell(2, 3, 0, 1, 2);
+        List<WidgetUtils.Cell> cells = new ArrayList<>(Arrays.asList(left, right));
+        WidgetUtils.pushDown(cells, left);
+        assertThat(cells.toString(), equalTo("[1-0-0-3-3, 2-3-0-1-2]"));
+    }
+
+    @Test
+    void pushDownNeverOverlapsNorMovesUp() {
+        java.util.Random random = new java.util.Random(42);
+        for (int run = 0; run < 1000; run++) {
+            List<WidgetUtils.Cell> cells = new ArrayList<>();
+            int count = 1 + random.nextInt(8);
+            for (int i = 0; i < count; i++) {
+                int w = 1 + random.nextInt(4);
+                cells.add(new WidgetUtils.Cell(i, random.nextInt(5 - w), random.nextInt(10), w, 1 + random.nextInt(4)));
+            }
+            int[] before = new int[count];
+            for (int i = 0; i < count; i++) {
+                before[i] = cells.get(i).y;
+            }
+            WidgetUtils.Cell moved = cells.get(random.nextInt(count));
+            int movedY = moved.y;
+            WidgetUtils.pushDown(cells, moved);
+
+            assertThat(moved.y, equalTo(movedY));
+            for (int i = 0; i < count; i++) {
+                WidgetUtils.Cell a = cells.get(i);
+                assertThat("cell moved up in run " + run, a.y >= before[i], equalTo(true));
+                for (int j = i + 1; j < count; j++) {
+                    WidgetUtils.Cell b = cells.get(j);
+                    boolean overlap = a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+                    assertThat("overlap in run " + run + ": " + cells, overlap, equalTo(false));
+                }
+            }
+        }
+    }
 }
