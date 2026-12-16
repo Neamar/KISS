@@ -129,6 +129,8 @@ public class AppResult extends ResultWithTags<AppPojo> {
         ListPopup menu = new ListPopup(context);
         DataHandler dataHandler = KissApplication.getApplication(context).getDataHandler();
         boolean canPin = !PackageManagerUtils.isPrivateProfile(context, pojo.userHandle);
+        // With all its shortcuts searchable, pinning an app's shortcut doesn't change what search shows
+        boolean shortcutsSearchable = dataHandler.getAppsWithSearchableShortcuts().contains(pojo.userHandle.addUserSuffixToString(pojo.packageName, '#'));
 
         ArrayAdapter<Object> adapter = new ArrayAdapter<Object>(context, R.layout.popup_shortcut_item, android.R.id.text1, items) {
             @NonNull
@@ -160,7 +162,10 @@ public class AppResult extends ResultWithTags<AppPojo> {
                         if (pinned[0] ? dataHandler.unpinShortcut(item.pojo) : dataHandler.pinShortcut(item.pojo)) {
                             pinned[0] = !pinned[0];
                             // Pinning is what makes a shortcut searchable, say so
-                            Toast.makeText(context, context.getString(pinned[0] ? R.string.shortcut_pinned : R.string.shortcut_unpinned, item.pojo.getName()), Toast.LENGTH_SHORT).show();
+                            int message = shortcutsSearchable
+                                    ? (pinned[0] ? R.string.shortcut_pinned_only : R.string.shortcut_unpinned_only)
+                                    : (pinned[0] ? R.string.shortcut_pinned : R.string.shortcut_unpinned);
+                            Toast.makeText(context, context.getString(message, item.pojo.getName()), Toast.LENGTH_SHORT).show();
                             if (item.pojo.isOreoShortcut()) {
                                 showPinState(context, pinButton, pinned[0]);
                             } else {

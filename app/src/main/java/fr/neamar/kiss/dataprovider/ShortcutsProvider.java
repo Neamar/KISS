@@ -90,12 +90,15 @@ public class ShortcutsProvider extends Provider<ShortcutPojo> {
 
         FuzzyScore fuzzyScore = new FuzzyScore(queryNormalized.codePoints, false);
 
-        Set<String> excludedFavoriteIds = KissApplication.getApplication(this).getDataHandler().getExcludedFavorites();
+        DataHandler dataHandler = KissApplication.getApplication(this).getDataHandler();
+        Set<String> excludedFavoriteIds = dataHandler.getExcludedFavorites();
+        Set<String> appsWithSearchableShortcuts = dataHandler.getAppsWithSearchableShortcuts();
 
         for (ShortcutPojo pojo : getPojos()) {
-            // only pinned shortcuts are searchable, others are listed in the menu of their app
+            // only pinned shortcuts are searchable, unless the user opted the app in; others are listed in the menu of their app
             // exclude favorites from results
-            if (!pojo.isPinned() || excludedFavoriteIds.contains(pojo.getFavoriteId())) {
+            if ((!pojo.isPinned() && !appsWithSearchableShortcuts.contains(pojo.getUserHandle().addUserSuffixToString(pojo.packageName, '#')))
+                    || excludedFavoriteIds.contains(pojo.getFavoriteId())) {
                 continue;
             }
 

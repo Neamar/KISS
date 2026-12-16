@@ -23,4 +23,16 @@
             android:name="exclusion"
             android:value="edit-excluded-apps" />
     </Preference>
+    <Preference
+        app:fragment="fr.neamar.kiss.settings.ExcludeAppSettingsFragment"
+        app:key="edit-searchable-shortcuts-apps"
+        app:summary="@string/searchable_shortcuts_apps_summary"
+        app:title="@string/searchable_shortcuts_apps">
+        <extra
+            android:name="exclusion"
+            android:value="edit-searchable-shortcuts-apps" />
+        <extra
+            android:name="minSdk"
+            android:value="26" />
+    </Preference>
 </PreferenceScreen>
