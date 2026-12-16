@@ -56,9 +56,9 @@ public class HistorySearcher extends Searcher {
         Set<String> excludedFromHistory = dataHandler.getExcludedFromHistory();
         Set<String> excludedPojoById = new HashSet<>(excludedFromHistory);
 
-        // Excluded apps are hidden from history too, unless they are shown in search
+        // Apps excluded from KISS are hidden from history too
         List<AppPojo> apps = dataHandler.getApplications();
-        if (apps != null && !prefs.getBoolean("enable-excluded-apps", false)) {
+        if (apps != null) {
             for (AppPojo app : apps) {
                 if (app.isExcluded()) {
                     excludedPojoById.add(app.id);

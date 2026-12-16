@@ -26,6 +26,7 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import fr.neamar.kiss.broadcast.ProfileChangedHandler;
@@ -55,6 +56,7 @@ public class DataHandler implements SharedPreferences.OnSharedPreferenceChangeLi
      * Each string in the set is the packageName of an app which may not show shortcuts.
      */
     public final static String PREF_KEY_EXCLUDED_SHORTCUT_APPS = "excluded-shortcut-apps";
+    public final static String PREF_KEY_EXCLUDED_FROM_APP_LIST = "excluded-apps-from-app-list";
 
     private TagsHandler tagsHandler;
     final private Context context;
@@ -83,6 +85,7 @@ public class DataHandler implements SharedPreferences.OnSharedPreferenceChangeLi
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
         // Former shortcut settings, also arriving through imports of old exports: shortcuts can't be turned off anymore
         prefs.edit().remove("enable-shortcuts").remove(PREF_KEY_EXCLUDED_SHORTCUT_APPS).apply();
+        migrateShowExcludedAppsToggle();
         prefs.registerOnSharedPreferenceChangeListener(this);
 
         for (ProviderName providerName : ProviderName.values()) {
@@ -646,6 +649,48 @@ public class DataHandler implements SharedPreferences.OnSharedPreferenceChangeLi
     }
 
     /**
+     * The former "Show excluded apps in search" toggle only hid excluded apps from the app list:
+     * when it was on, move them to the apps excluded from the app list.
+     * Runs at startup, also catching the toggle from imports of old exports.
+     */
+    public void migrateShowExcludedAppsToggle() {
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        if (!prefs.contains("enable-excluded-apps")) {
+            return;
+        }
+        SharedPreferences.Editor editor = prefs.edit().remove("enable-excluded-apps");
+        if (prefs.getBoolean("enable-excluded-apps", false)) {
+            Set<String> excludedFromAppList = getExcludedFromAppList();
+            excludedFromAppList.addAll(getExcluded());
+            editor.putStringSet(PREF_KEY_EXCLUDED_FROM_APP_LIST, excludedFromAppList)
+                    .putStringSet("excluded-apps", new HashSet<>());
+        }
+        editor.apply();
+    }
+
+    /**
+     * @return component names of apps hidden from the app list, still found by search
+     */
+    @NonNull
+    public Set<String> getExcludedFromAppList() {
+        return new HashSet<>(PreferenceManager.getDefaultSharedPreferences(context).getStringSet(PREF_KEY_EXCLUDED_FROM_APP_LIST, Collections.emptySet()));
+    }
+
+    public void addToExcludedFromAppList(AppPojo app) {
+        Set<String> excluded = getExcludedFromAppList();
+        excluded.add(app.getComponentName());
+        PreferenceManager.getDefaultSharedPreferences(context).edit().putStringSet(PREF_KEY_EXCLUDED_FROM_APP_LIST, excluded).apply();
+        updateApp(app, a -> a.setExcludedFromAppList(true));
+    }
+
+    public void removeFromExcludedFromAppList(AppPojo app) {
+        Set<String> excluded = getExcludedFromAppList();
+        excluded.remove(app.getComponentName());
+        PreferenceManager.getDefaultSharedPreferences(context).edit().putStringSet(PREF_KEY_EXCLUDED_FROM_APP_LIST, excluded).apply();
+        updateApp(app, a -> a.setExcludedFromAppList(false));
+    }
+
+    /**
      * Get ids of favorites that should be excluded from apps/shortcuts
      *
      * @return set of favorite ids
@@ -729,15 +774,7 @@ public class DataHandler implements SharedPreferences.OnSharedPreferenceChangeLi
     }
 
     public void removeFromExcluded(String packageName) {
-        Set<String> excluded = getExcluded();
-        Set<String> newExcluded = new HashSet<>(excluded.size());
-        for (String excludedItem : excluded) {
-            if (!excludedItem.contains(packageName + "/")) {
-                newExcluded.add(excludedItem);
-            }
-        }
-
-        PreferenceManager.getDefaultSharedPreferences(context).edit().putStringSet("excluded-apps", newExcluded).apply();
+        removeFromExcludedLists(excludedItem -> excludedItem.contains(packageName + "/"));
     }
 
     public void removeFromExcluded(UserHandle user) {
@@ -746,15 +783,21 @@ public class DataHandler implements SharedPreferences.OnSharedPreferenceChangeLi
             return;
         }
 
-        Set<String> excluded = getExcluded();
-        Set<String> newExcluded = new HashSet<>(excluded.size());
-        for (String excludedItem : excluded) {
-            if (!user.hasStringUserSuffix(excludedItem, '#')) {
-                newExcluded.add(excludedItem);
-            }
-        }
+        removeFromExcludedLists(excludedItem -> user.hasStringUserSuffix(excludedItem, '#'));
+    }
 
-        PreferenceManager.getDefaultSharedPreferences(context).edit().putStringSet("excluded-apps", newExcluded).apply();
+    /**
+     * Drop matching component names from the apps excluded from KISS and from the app list
+     */
+    private void removeFromExcludedLists(Predicate<String> toRemove) {
+        Set<String> excluded = getExcluded();
+        excluded.removeIf(toRemove);
+        Set<String> excludedFromAppList = getExcludedFromAppList();
+        excludedFromAppList.removeIf(toRemove);
+        PreferenceManager.getDefaultSharedPreferences(context).edit()
+                .putStringSet("excluded-apps", excluded)
+                .putStringSet(PREF_KEY_EXCLUDED_FROM_APP_LIST, excludedFromAppList)
+                .apply();
     }
 
     /**

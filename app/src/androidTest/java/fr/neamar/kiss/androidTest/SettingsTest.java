@@ -269,9 +269,9 @@ public class SettingsTest extends AbstractMainActivityTest {
     @Test
     public void testSettingsSearchOpensLinkedScreen() {
         inSettings(() -> {
-            searchSettings(context.getString(R.string.ui_excluded_from_history_apps));
-            clickSearchResult(R.string.ui_excluded_from_history_apps);
-            assertThat(getSettingsTitle(), is(context.getString(R.string.ui_excluded_from_history_apps)));
+            searchSettings(context.getString(R.string.ui_excluded_from_app_list_apps));
+            clickSearchResult(R.string.ui_excluded_from_app_list_apps);
+            assertThat(getSettingsTitle(), is(context.getString(R.string.ui_excluded_from_app_list_apps)));
             onView(withText(R.string.reset_excluded_list_name)).check(matches(isDisplayed()));
             // The apps to exclude are listed below the reset button
             onView(withId(androidx.preference.R.id.recycler_view)).check(matches(hasMinimumChildCount(2)));
