@@ -7,6 +7,7 @@ import androidx.preference.PreferenceManager;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import fr.neamar.kiss.KissApplication;
 import fr.neamar.kiss.MainActivity;
@@ -40,24 +41,28 @@ public abstract class PojoWithTagSearcher extends Searcher {
 
     @Override
     public boolean addResults(List<? extends Pojo> pojos) {
+        MainActivity activity = activityWeakReference.get();
+        if (activity == null) {
+            return false;
+        }
+
+        Set<String> appsWithSearchableShortcuts = KissApplication.getApplication(activity).getDataHandler().getAppsWithSearchableShortcuts();
         List<Pojo> filteredPojos = new ArrayList<>();
         for (Pojo pojo : pojos) {
             if (!(pojo instanceof PojoWithTags)) {
                 continue;
             }
-            // unpinned shortcuts are only listed in the menu of their app
-            if (pojo instanceof ShortcutPojo && !((ShortcutPojo) pojo).isPinned()) {
-                continue;
+            // unpinned shortcuts are only listed in the menu of their app, unless the user opted the app in
+            if (pojo instanceof ShortcutPojo) {
+                ShortcutPojo shortcut = (ShortcutPojo) pojo;
+                if (!shortcut.isPinned() && !appsWithSearchableShortcuts.contains(shortcut.getUserHandle().addUserSuffixToString(shortcut.packageName, '#'))) {
+                    continue;
+                }
             }
             PojoWithTags pojoWithTags = (PojoWithTags) pojo;
             if (acceptPojo(pojoWithTags)) {
                 filteredPojos.add(pojoWithTags);
             }
-        }
-
-        MainActivity activity = activityWeakReference.get();
-        if (activity == null) {
-            return false;
         }
 
         KissApplication.getApplication(activity).getDataHandler().applyRelevanceFromHistory(filteredPojos, getTaggedResultSortMode());

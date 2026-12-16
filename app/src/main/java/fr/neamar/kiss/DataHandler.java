@@ -685,6 +685,26 @@ public class DataHandler implements SharedPreferences.OnSharedPreferenceChangeLi
         updateApp(app, a -> a.setExcludedFromHistory(false));
     }
 
+    /**
+     * @return apps whose unpinned shortcuts are searchable too, keyed by package name and user
+     */
+    @NonNull
+    public Set<String> getAppsWithSearchableShortcuts() {
+        return new HashSet<>(PreferenceManager.getDefaultSharedPreferences(context).getStringSet("apps-with-searchable-shortcuts", Collections.emptySet()));
+    }
+
+    public void addToAppsWithSearchableShortcuts(AppPojo app) {
+        Set<String> apps = getAppsWithSearchableShortcuts();
+        apps.add(app.userHandle.addUserSuffixToString(app.packageName, '#'));
+        PreferenceManager.getDefaultSharedPreferences(context).edit().putStringSet("apps-with-searchable-shortcuts", apps).apply();
+    }
+
+    public void removeFromAppsWithSearchableShortcuts(AppPojo app) {
+        Set<String> apps = getAppsWithSearchableShortcuts();
+        apps.remove(app.userHandle.addUserSuffixToString(app.packageName, '#'));
+        PreferenceManager.getDefaultSharedPreferences(context).edit().putStringSet("apps-with-searchable-shortcuts", apps).apply();
+    }
+
     public void addToExcluded(AppPojo app) {
         Set<String> excluded = getExcluded();
         excluded.add(app.getComponentName());

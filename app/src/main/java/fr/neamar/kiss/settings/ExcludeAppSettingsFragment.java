@@ -10,21 +10,28 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.preference.PreferenceScreen;
 import androidx.preference.SwitchPreference;
 
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 import fr.neamar.kiss.DataHandler;
 import fr.neamar.kiss.IconsHandler;
 import fr.neamar.kiss.KissApplication;
 import fr.neamar.kiss.R;
+import fr.neamar.kiss.dataprovider.ShortcutsProvider;
 import fr.neamar.kiss.pojo.AppPojo;
 import fr.neamar.kiss.pojo.NameComparator;
+import fr.neamar.kiss.pojo.ShortcutPojo;
+import fr.neamar.kiss.preference.DialogShowingPreference;
 import fr.neamar.kiss.utils.Utilities;
 
 public class ExcludeAppSettingsFragment extends BaseSettingsFragment {
@@ -48,6 +55,14 @@ public class ExcludeAppSettingsFragment extends BaseSettingsFragment {
                     getPreferenceScreen().setTitle(R.string.ui_excluded_from_history_apps);
                     addExcludedFromHistoryAppSettings();
                     break;
+                case "edit-searchable-shortcuts-apps":
+                    getPreferenceScreen().setTitle(R.string.searchable_shortcuts_apps);
+                    DialogShowingPreference reset = findPreference("reset-excluded-list");
+                    if (reset != null) {
+                        reset.setDialogMessage(R.string.reset_searchable_shortcuts_apps_warn);
+                    }
+                    addSearchableShortcutsAppSettings();
+                    break;
             }
         }
     }
@@ -59,7 +74,9 @@ public class ExcludeAppSettingsFragment extends BaseSettingsFragment {
                 AppPojo::isExcluded,
                 "excluded-apps",
                 app -> getDataHandler().getExcluded().contains(app.getComponentName()),
-                AppPojo::setExcluded
+                AppPojo::setExcluded,
+                app -> true,
+                R.string.excluded_app_list_erased
         );
     }
 
@@ -70,7 +87,33 @@ public class ExcludeAppSettingsFragment extends BaseSettingsFragment {
                 AppPojo::isExcludedFromHistory,
                 "excluded-apps-from-history",
                 app -> getDataHandler().getExcludedFromHistory().contains(app.id),
-                AppPojo::setExcludedFromHistory
+                AppPojo::setExcludedFromHistory,
+                app -> true,
+                R.string.excluded_app_list_erased
+        );
+    }
+
+    private void addSearchableShortcutsAppSettings() {
+        // Only list apps publishing shortcuts, as loaded by the shortcuts provider
+        Set<String> appsWithShortcuts = new HashSet<>();
+        ShortcutsProvider shortcutsProvider = getDataHandler().getShortcutsProvider();
+        if (shortcutsProvider != null) {
+            for (ShortcutPojo shortcut : shortcutsProvider.getPojos()) {
+                appsWithShortcuts.add(shortcut.getUserHandle().addUserSuffixToString(shortcut.packageName, '#'));
+            }
+        }
+        Function<AppPojo, Boolean> isSearchable = app -> getDataHandler().getAppsWithSearchableShortcuts().contains(app.userHandle.addUserSuffixToString(app.packageName, '#'));
+        addExcludedApps(
+                app -> getDataHandler().addToAppsWithSearchableShortcuts(app),
+                app -> getDataHandler().removeFromAppsWithSearchableShortcuts(app),
+                isSearchable,
+                "apps-with-searchable-shortcuts",
+                isSearchable,
+                // Read at search time, nothing to update on the app
+                (app, searchable) -> {
+                },
+                app -> appsWithShortcuts.contains(app.userHandle.addUserSuffixToString(app.packageName, '#')),
+                R.string.searchable_shortcuts_apps_erased
         );
     }
 
@@ -80,14 +123,16 @@ public class ExcludeAppSettingsFragment extends BaseSettingsFragment {
             @NonNull Function<AppPojo, Boolean> isExcludedCallback,
             @NonNull String prefKey,
             @NonNull Function<AppPojo, Boolean> isExcludedInPrefs,
-            @NonNull BiConsumer<AppPojo, Boolean> setExcluded
+            @NonNull BiConsumer<AppPojo, Boolean> setExcluded,
+            @NonNull Predicate<AppPojo> isListed,
+            @StringRes int erasedMessage
     ) {
         List<AppPojo> appList = getDataHandler().getApplications();
         IconsHandler iconsHandler = KissApplication.getApplication(requireContext()).getIconsHandler();
 
         AppPojo[] apps;
         if (appList != null) {
-            apps = appList.toArray(new AppPojo[0]);
+            apps = appList.stream().filter(isListed).toArray(AppPojo[]::new);
         } else {
             apps = new AppPojo[0];
         }
@@ -112,7 +157,7 @@ public class ExcludeAppSettingsFragment extends BaseSettingsFragment {
                 }
                 // Shortcuts depend on both the excluded apps and the apps excluded from shortcuts
                 getDataHandler().reload(SHORTCUTS);
-                Toast.makeText(getContext(), R.string.excluded_app_list_erased, Toast.LENGTH_LONG).show();
+                Toast.makeText(getContext(), erasedMessage, Toast.LENGTH_LONG).show();
             }
         });
     }
