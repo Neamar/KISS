@@ -1,12 +1,10 @@
 package fr.neamar.kiss.dataprovider;
 
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.content.pm.LauncherApps;
 import android.os.Build;
 
 import androidx.core.content.ContextCompat;
-import androidx.preference.PreferenceManager;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -106,11 +104,10 @@ public class AppProvider extends Provider<AppPojo> {
         FuzzyScore fuzzyScore = new FuzzyScore(queryNormalized.codePoints, false);
 
         Set<String> excludedFavoriteIds = KissApplication.getApplication(this).getDataHandler().getExcludedFavorites();
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
 
         for (AppPojo pojo : getPojos()) {
             // exclude apps from results
-            if (pojo.isExcluded() && !prefs.getBoolean("enable-excluded-apps", false)) {
+            if (pojo.isExcluded()) {
                 continue;
             }
             // exclude favorites from results
@@ -146,7 +143,7 @@ public class AppProvider extends Provider<AppPojo> {
         List<AppPojo> records = new ArrayList<>(pojos.size());
 
         for (AppPojo pojo : pojos) {
-            if (pojo.isExcluded()) continue;
+            if (pojo.isExcluded() || pojo.isExcludedFromAppList()) continue;
 
             pojo.relevance = 0;
             records.add(pojo);

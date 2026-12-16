@@ -20,6 +20,7 @@ public final class AppPojo extends PojoWithTags implements PojoWithPackageName {
 
     private boolean excluded;
     private boolean excludedFromHistory;
+    private boolean excludedFromAppList;
     private final boolean disabled;
 
     public AppPojo(String id, @NonNull String packageName, @NonNull String activityName, @NonNull UserHandle userHandle,
@@ -52,6 +53,14 @@ public final class AppPojo extends PojoWithTags implements PojoWithPackageName {
 
     public void setExcludedFromHistory(boolean excludedFromHistory) {
         this.excludedFromHistory = excludedFromHistory;
+    }
+
+    public boolean isExcludedFromAppList() {
+        return excludedFromAppList;
+    }
+
+    public void setExcludedFromAppList(boolean excludedFromAppList) {
+        this.excludedFromAppList = excludedFromAppList;
     }
 
     public String getPackageKey() {

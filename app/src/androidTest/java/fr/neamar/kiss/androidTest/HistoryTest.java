@@ -13,6 +13,7 @@ import static androidx.test.espresso.matcher.ViewMatchers.withId;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.allOf;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
 
@@ -23,6 +24,8 @@ import androidx.test.core.app.ApplicationProvider;
 import androidx.test.filters.LargeTest;
 
 import org.junit.Test;
+
+import java.util.Collections;
 
 import fr.neamar.kiss.DataHandler;
 import fr.neamar.kiss.KissApplication;
@@ -107,6 +110,60 @@ public class HistoryTest extends AbstractMainActivityTest {
         } finally {
             // The provider outlives the activity, restore it for the next tests
             scenario.onActivity(activity -> dataHandler.removeFromExcluded(settings));
+        }
+    }
+
+    @Test
+    public void testAppExcludedFromAppListStillInSearchAndHistory() {
+        Context context = ApplicationProvider.getApplicationContext();
+        DataHandler dataHandler = KissApplication.getApplication(context).getDataHandler();
+        AppPojo settings = dataHandler.getApplications().stream()
+                .filter(app -> app.packageName.equals("com.android.settings")).findFirst().get();
+        DBHelper.insertHistory(context, "", settings.id);
+        scenario.onActivity(activity -> dataHandler.addToExcludedFromAppList(settings));
+        try {
+            scenario.recreate();
+            waitForSearch();
+            onView(allOf(withId(R.id.item_app_name), withText(settings.getName()))).check(matches(isDisplayed()));
+
+            onView(withId(R.id.launcherButton)).perform(click());
+            waitForSearch();
+            scenario.onActivity(activity -> {
+                assertThat(activity.adapter.isEmpty(), is(false));
+                for (int i = 0; i < activity.adapter.getCount(); i++) {
+                    assertThat(activity.adapter.getItem(i).getPojo().id, not(settings.id));
+                }
+            });
+            onView(withId(R.id.whiteLauncherButton)).perform(click());
+
+            search(settings.getName());
+            onView(allOf(withId(R.id.item_app_name), withText(settings.getName()))).check(matches(isDisplayed()));
+        } finally {
+            // The provider outlives the activity, restore it for the next tests
+            scenario.onActivity(activity -> dataHandler.removeFromExcludedFromAppList(settings));
+        }
+    }
+
+    @Test
+    public void testShowExcludedAppsToggleMigratesToAppListExclusion() {
+        Context context = ApplicationProvider.getApplicationContext();
+        DataHandler dataHandler = KissApplication.getApplication(context).getDataHandler();
+        AppPojo settings = dataHandler.getApplications().stream()
+                .filter(app -> app.packageName.equals("com.android.settings")).findFirst().get();
+        scenario.onActivity(activity -> activity.prefs.edit()
+                .putBoolean("enable-excluded-apps", true)
+                .putStringSet("excluded-apps", Collections.singleton(settings.getComponentName()))
+                .commit());
+        try {
+            dataHandler.migrateShowExcludedAppsToggle();
+            scenario.onActivity(activity -> assertThat(activity.prefs.contains("enable-excluded-apps"), is(false)));
+            assertThat(dataHandler.getExcluded(), not(hasItem(settings.getComponentName())));
+            assertThat(dataHandler.getExcludedFromAppList(), hasItem(settings.getComponentName()));
+        } finally {
+            scenario.onActivity(activity -> activity.prefs.edit()
+                    .remove("excluded-apps")
+                    .remove(DataHandler.PREF_KEY_EXCLUDED_FROM_APP_LIST)
+                    .commit());
         }
     }
 }

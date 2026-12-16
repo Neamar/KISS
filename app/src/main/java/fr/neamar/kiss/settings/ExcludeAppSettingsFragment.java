@@ -51,6 +51,10 @@ public class ExcludeAppSettingsFragment extends BaseSettingsFragment {
                     getPreferenceScreen().setTitle(R.string.ui_excluded_apps);
                     addExcludedAppSettings();
                     break;
+                case "edit-excluded-from-app-list-apps":
+                    getPreferenceScreen().setTitle(R.string.ui_excluded_from_app_list_apps);
+                    addExcludedFromAppListSettings();
+                    break;
                 case "edit-excluded-from-history-apps":
                     getPreferenceScreen().setTitle(R.string.ui_excluded_from_history_apps);
                     addExcludedFromHistoryAppSettings();
@@ -75,6 +79,19 @@ public class ExcludeAppSettingsFragment extends BaseSettingsFragment {
                 "excluded-apps",
                 app -> getDataHandler().getExcluded().contains(app.getComponentName()),
                 AppPojo::setExcluded,
+                app -> true,
+                R.string.excluded_app_list_erased
+        );
+    }
+
+    private void addExcludedFromAppListSettings() {
+        addExcludedApps(
+                app -> getDataHandler().addToExcludedFromAppList(app),
+                app -> getDataHandler().removeFromExcludedFromAppList(app),
+                AppPojo::isExcludedFromAppList,
+                DataHandler.PREF_KEY_EXCLUDED_FROM_APP_LIST,
+                app -> getDataHandler().getExcludedFromAppList().contains(app.getComponentName()),
+                AppPojo::setExcludedFromAppList,
                 app -> true,
                 R.string.excluded_app_list_erased
         );

@@ -331,15 +331,20 @@ public class AppResult extends ResultWithTags<AppPojo> {
         } else if (stringId == R.string.menu_exclude) {
             final int EXCLUDE_HISTORY_ID = 0;
             final int EXCLUDE_KISS_ID = 1;
+            final int EXCLUDE_APP_LIST_ID = 2;
             PopupMenu popupExcludeMenu = new PopupMenu(context, parentView);
             //Adding menu items
             popupExcludeMenu.getMenu().add(EXCLUDE_HISTORY_ID, Menu.NONE, Menu.NONE, R.string.menu_exclude_history);
+            popupExcludeMenu.getMenu().add(EXCLUDE_APP_LIST_ID, Menu.NONE, Menu.NONE, R.string.menu_exclude_app_list);
             popupExcludeMenu.getMenu().add(EXCLUDE_KISS_ID, Menu.NONE, Menu.NONE, R.string.menu_exclude_kiss);
             //registering popup with OnMenuItemClickListener
             popupExcludeMenu.setOnMenuItemClickListener(item -> {
                 switch (item.getGroupId()) {
                     case EXCLUDE_HISTORY_ID:
                         excludeFromHistory(context, pojo);
+                        return true;
+                    case EXCLUDE_APP_LIST_ID:
+                        excludeFromAppList(context, pojo, parent);
                         return true;
                     case EXCLUDE_KISS_ID:
                         excludeFromKiss(context, pojo, parent);
@@ -366,6 +371,15 @@ public class AppResult extends ResultWithTags<AppPojo> {
         removeFromHistory(context);
         // inform user
         Toast.makeText(context, R.string.excluded_app_history_added, Toast.LENGTH_LONG).show();
+    }
+
+    private void excludeFromAppList(Context context, AppPojo pojo, final RecordAdapter parent) {
+        KissApplication.getApplication(context).getDataHandler().addToExcludedFromAppList(pojo);
+        // Only the app list hides it: leave search results and history alone
+        if (context instanceof MainActivity && ((MainActivity) context).isViewingAllApps()) {
+            parent.removeResult(AppResult.this);
+        }
+        Toast.makeText(context, R.string.excluded_app_app_list_added, Toast.LENGTH_LONG).show();
     }
 
     private void excludeFromKiss(Context context, AppPojo pojo, final RecordAdapter parent) {

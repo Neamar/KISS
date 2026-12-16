@@ -10,18 +10,32 @@
             android:name="minSdk"
             android:value="22" />
     </SwitchPreference>
-    <SwitchPreference
-        app:defaultValue="false"
-        app:key="enable-excluded-apps"
-        app:title="@string/excluded_apps_toggle" />
     <Preference
         app:fragment="fr.neamar.kiss.settings.ExcludeAppSettingsFragment"
         app:key="edit-excluded-apps"
-        app:summary="@string/ui_excluded_apps_dialog_title"
+        app:summary="@string/ui_excluded_apps_summary"
         app:title="@string/ui_excluded_apps">
         <extra
             android:name="exclusion"
             android:value="edit-excluded-apps" />
+    </Preference>
+    <Preference
+        app:fragment="fr.neamar.kiss.settings.ExcludeAppSettingsFragment"
+        app:key="edit-excluded-from-app-list-apps"
+        app:summary="@string/ui_excluded_from_app_list_apps_summary"
+        app:title="@string/ui_excluded_from_app_list_apps">
+        <extra
+            android:name="exclusion"
+            android:value="edit-excluded-from-app-list-apps" />
+    </Preference>
+    <Preference
+        app:fragment="fr.neamar.kiss.settings.ExcludeAppSettingsFragment"
+        app:key="edit-excluded-from-history-apps-search"
+        app:summary="@string/ui_excluded_from_history_apps_summary"
+        app:title="@string/ui_excluded_from_history_apps">
+        <extra
+            android:name="exclusion"
+            android:value="edit-excluded-from-history-apps" />
     </Preference>
     <Preference
         app:fragment="fr.neamar.kiss.settings.ExcludeAppSettingsFragment"
