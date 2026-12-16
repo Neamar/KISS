@@ -6,7 +6,6 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.ShortcutInfo;
 import android.os.Build;
 import android.os.UserManager;
-import android.text.TextUtils;
 
 import androidx.core.content.ContextCompat;
 
@@ -73,6 +72,7 @@ public class LoadShortcutsPojos extends LoadPojos<ShortcutPojo> {
             Map<android.os.UserHandle, Boolean> hiddenProfiles = new HashMap<>();
             Map<android.os.UserHandle, Boolean> quietProfiles = new HashMap<>();
             Map<String, ApplicationInfo> appInfos = new HashMap<>();
+            Map<String, String> appNames = new HashMap<>();
 
             for (ShortcutInfo shortcutInfo : shortcutInfos) {
                 if (isCancelled()) {
@@ -100,10 +100,11 @@ public class LoadShortcutsPojos extends LoadPojos<ShortcutPojo> {
                                 shortcutInfo.isDynamic(),
                                 disabled
                         );
-                        // long label is unambiguous out of the app menu (search, history, favorites)
-                        CharSequence longLabel = shortcutInfo.getLongLabel();
-                        if (!TextUtils.isEmpty(longLabel)) {
-                            pojo.setName(longLabel.toString());
+                        // out of the app menu (search, history, favorites), the app name tells what "Start" starts, and makes it searchable by app
+                        if (appInfo != null) {
+                            // shortcut: reads each app's label, which loads its resources, fine while only pinned shortcuts are loaded
+                            String appName = appNames.computeIfAbsent(appKey, k -> context.getPackageManager().getApplicationLabel(appInfo).toString());
+                            pojo.setName(appName + ": " + shortcutRecord.name);
                             pojo.setMenuName(shortcutRecord.name);
                         }
 

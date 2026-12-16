@@ -137,7 +137,7 @@ public class MainActivityTest extends AbstractMainActivityTest {
     }
 
     @Test
-    public void testPinnedShortcutUsesLongLabel() {
+    public void testPinnedShortcutShowsAppName() {
         assumeTrue(Build.VERSION.SDK_INT >= Build.VERSION_CODES.O);
         Context context = ApplicationProvider.getApplicationContext();
         ShortcutManager shortcutManager = context.getSystemService(ShortcutManager.class);
@@ -152,17 +152,15 @@ public class MainActivityTest extends AbstractMainActivityTest {
         PreferenceManager.getDefaultSharedPreferences(context).edit().putStringSet("excluded-apps", Collections.emptySet()).commit();
         try {
             scenario.onActivity(activity -> KissApplication.getApplication(activity).getDataHandler().reload(ProviderName.APPS, ProviderName.SHORTCUTS));
-            // Search results show the long label, which is searchable
-            search("long label");
-            onView(allOf(withId(R.id.item_app_name), withText("Test long label"))).check(matches(isDisplayed()));
-            // The short label is searchable too
-            onView(withId(R.id.clearButton)).perform(click());
-            search("Qwz");
-            onView(allOf(withId(R.id.item_app_name), withText("Test long label"))).check(matches(isDisplayed()));
-            // The menu of the app shows the short label
-            onView(withId(R.id.clearButton)).perform(click());
             String appName = context.getString(R.string.app_name);
+            // Search results show the app name and the short label
+            search("Qwz");
+            onView(allOf(withId(R.id.item_app_name), withText(appName + ": Qwz"))).check(matches(isDisplayed()));
+            // Searching for the app finds its pinned shortcuts
+            onView(withId(R.id.clearButton)).perform(click());
             search(appName);
+            onView(allOf(withId(R.id.item_app_name), withText(appName + ": Qwz"))).check(matches(isDisplayed()));
+            // The menu of the app shows the short label alone
             onView(allOf(withId(R.id.item_app_name), withText(appName))).perform(longClick());
             onView(withText("Qwz")).inRoot(isPlatformPopup()).check(matches(isDisplayed()));
             pressBack();
