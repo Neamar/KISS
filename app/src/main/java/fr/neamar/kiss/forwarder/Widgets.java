@@ -3,6 +3,7 @@ package fr.neamar.kiss.forwarder;
 import static android.appwidget.AppWidgetProviderInfo.WIDGET_FEATURE_CONFIGURATION_OPTIONAL;
 import static android.appwidget.AppWidgetProviderInfo.WIDGET_FEATURE_RECONFIGURABLE;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.ActivityOptions;
 import android.appwidget.AppWidgetHost;
@@ -13,6 +14,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
+import android.graphics.Rect;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -21,10 +23,10 @@ import android.os.UserHandle;
 import android.text.TextUtils;
 import android.view.ContextMenu;
 import android.view.MenuItem;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
-import android.widget.LinearLayout;
 
 import androidx.activity.result.ActivityResult;
 import androidx.activity.result.ActivityResultLauncher;
@@ -35,17 +37,15 @@ import androidx.annotation.StringRes;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 import fr.neamar.kiss.MainActivity;
 import fr.neamar.kiss.PickAppWidgetActivity;
 import fr.neamar.kiss.R;
 import fr.neamar.kiss.ui.ListPopup;
+import fr.neamar.kiss.ui.WidgetGrid;
 import fr.neamar.kiss.ui.WidgetHost;
 import fr.neamar.kiss.ui.WidgetScrollView;
-import fr.neamar.kiss.utils.DrawableUtils;
 import fr.neamar.kiss.utils.Log;
 import fr.neamar.kiss.utils.WidgetUtils;
 
@@ -61,11 +61,6 @@ class Widgets extends Forwarder {
     private static final int INITIAL_WIDGET_LINE_SIZE = 2;
 
     /**
-     * Preference key: vertical spacing between widgets, in dp
-     */
-    private static final String PREF_WIDGET_SPACING = "widget-spacing";
-
-    /**
      * Widgets fields
      */
     private AppWidgetManager mAppWidgetManager;
@@ -74,7 +69,7 @@ class Widgets extends Forwarder {
     /**
      * View widgets are added to
      */
-    private ViewGroup widgetArea;
+    private WidgetGrid widgetArea;
     /**
      * Scrollable container around {@link #widgetArea}
      */
@@ -102,6 +97,7 @@ class Widgets extends Forwarder {
         mAppWidgetHost = new WidgetHost(mainActivity, APPWIDGET_HOST_ID, this::onAppWidgetRemoved);
         widgetArea = mainActivity.findViewById(R.id.widgetLayout);
         widgetScroll = mainActivity.findViewById(R.id.widgetScroll);
+        widgetArea.setListener(mainActivity::dismissPopup, this::serializeState);
 
         requestAppWidgetPicked = mainActivity.registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), this::appWidgetPicked);
         requestAppWidgetBound = mainActivity.registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), this::appWidgetBound);
@@ -118,14 +114,19 @@ class Widgets extends Forwarder {
     }
 
     /**
-     * Effective spacing between widgets in pixels.
+     * End widget resize mode when the user does something else
+     *
+     * @param ev touch starting outside of the widget area, or null for any other action (e.g. back)
+     * @return true if resize mode was active
      */
-    private int getWidgetSpacingPx() {
-        try {
-            return DrawableUtils.dpToPx(mainActivity, Integer.parseInt(prefs.getString(PREF_WIDGET_SPACING, "0")));
-        } catch (NumberFormatException e) {
-            return 0;
+    boolean stopResize(@Nullable MotionEvent ev) {
+        Rect area = new Rect();
+        // window coordinates on both sides
+        if (ev != null && widgetScroll.getGlobalVisibleRect(area) && area.contains((int) ev.getX(), (int) ev.getY())) {
+            // the grid handles touches on itself
+            return false;
         }
+        return widgetArea.stopResize();
     }
 
     private void onAppWidgetRemoved() {
@@ -212,8 +213,7 @@ class Widgets extends Forwarder {
             int appWidgetId = view.getAppWidgetId();
             AppWidgetProviderInfo appWidgetInfo = mAppWidgetManager.getAppWidgetInfo(appWidgetId);
             if (appWidgetInfo != null) {
-                int lineSize = getLineSize(view.getLayoutParams().height);
-                builder.add(appWidgetId + "-" + lineSize);
+                builder.add(((WidgetGrid.LayoutParams) view.getLayoutParams()).cell.toString());
             } else {
                 Log.w(TAG, "Unable to retrieve widget by id " + appWidgetId);
             }
@@ -236,26 +236,20 @@ class Widgets extends Forwarder {
 
         // remove empty list view when using widgets, this would block touches on the widget
         mainActivity.emptyListView.setVisibility(View.GONE);
+        widgetArea.cancelEdit();
         widgetArea.removeAllViews();
-        String widgetsConfString = prefs.getString(WIDGET_PREF_KEY, "");
-        String[] widgetsConf = widgetsConfString.split(";");
-        Set<Integer> idsUsed = new HashSet<>();
-        for (String widgetConf : widgetsConf) {
-            if (widgetConf.isEmpty()) {
-                continue;
-            }
-            String[] conf = widgetConf.split("-");
-            int id = Integer.parseInt(conf[0]);
-            int lineSize = Integer.parseInt(conf[1]);
-            idsUsed.add(id);
-            addWidget(id, lineSize);
+        List<Integer> idsUsed = new ArrayList<>();
+        for (WidgetUtils.Cell cell : WidgetUtils.parseCells(prefs.getString(WIDGET_PREF_KEY, ""), WidgetGrid.COLUMNS)) {
+            idsUsed.add(cell.id);
+            addWidget(cell);
         }
 
         // kill zombie widgets
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
             int[] hostWidgetIds = mAppWidgetHost.getAppWidgetIds();
             for (int hostWidgetId : hostWidgetIds) {
-                if (!idsUsed.contains(hostWidgetId)) {
+                // the widget being added is not saved yet
+                if (!idsUsed.contains(hostWidgetId) && hostWidgetId != pendingAppWidgetId) {
                     mAppWidgetHost.deleteAppWidgetId(hostWidgetId);
                 }
             }
@@ -270,10 +264,11 @@ class Widgets extends Forwarder {
      * Retrieve a view for specified widget,
      * add context menu to it
      *
-     * @param appWidgetId id of widget to add
-     * @param lineSize    height of widget given in lines
+     * @param cell id and position of widget to add
      */
-    private void addWidget(int appWidgetId, int lineSize) {
+    @SuppressLint("ClickableViewAccessibility") // the touch listener never consumes events, clicks are untouched
+    private void addWidget(WidgetUtils.Cell cell) {
+        int appWidgetId = cell.id;
         AppWidgetProviderInfo appWidgetInfo = mAppWidgetManager.getAppWidgetInfo(appWidgetId);
         if (appWidgetInfo == null) {
             Log.w(TAG, "Unable to retrieve widget by id " + appWidgetId);
@@ -282,8 +277,18 @@ class Widgets extends Forwarder {
 
         AppWidgetHostView hostView = mAppWidgetHost.createView(mainActivity.getApplicationContext(), appWidgetId, appWidgetInfo);
 
-        hostView.setMinimumWidth(Math.min(appWidgetInfo.minWidth, appWidgetInfo.minResizeWidth));
-        setWidgetSize(hostView, lineSize);
+        int maxWidth = 0;
+        int maxHeight = 0;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            // a max smaller than the min size is not a valid limit
+            maxWidth = appWidgetInfo.maxResizeWidth < appWidgetInfo.minWidth ? 0 : appWidgetInfo.maxResizeWidth;
+            maxHeight = appWidgetInfo.maxResizeHeight < appWidgetInfo.minHeight ? 0 : appWidgetInfo.maxResizeHeight;
+        }
+        hostView.setLayoutParams(new WidgetGrid.LayoutParams(cell,
+                Math.min(appWidgetInfo.minWidth, appWidgetInfo.minResizeWidth),
+                Math.min(getMinHeight(appWidgetInfo), appWidgetInfo.minResizeHeight),
+                maxWidth, maxHeight));
+        hostView.setOnTouchListener(widgetArea::onChildTouch);
 
         hostView.setLongClickable(true);
         hostView.setOnLongClickListener(v -> {
@@ -291,7 +296,7 @@ class Widgets extends Forwarder {
             final AppWidgetProviderInfo currentAppWidgetInfo = mAppWidgetManager.getAppWidgetInfo(widgetWithMenuCurrentlyDisplayed.getAppWidgetId());
 
             ArrayAdapter<ListPopup.Item> popupMenuAdapter = new ArrayAdapter<>(mainActivity, R.layout.popup_list_item);
-            buildPopupMenu(mainActivity, popupMenuAdapter, currentAppWidgetInfo, widgetWithMenuCurrentlyDisplayed);
+            buildPopupMenu(mainActivity, popupMenuAdapter, currentAppWidgetInfo);
             ListPopup popupMenu = new ListPopup(mainActivity);
             popupMenu.setAdapter(popupMenuAdapter);
             popupMenu.setOnItemClickListener((adapter, view, position) -> {
@@ -300,31 +305,20 @@ class Widgets extends Forwarder {
             });
             mainActivity.registerPopup(popupMenu);
             popupMenu.show(hostView);
+            // moving the finger now drags the widget
+            widgetArea.armDrag(v);
             return true;
         });
 
         widgetArea.addView(hostView);
     }
 
-    private void buildPopupMenu(Context context, ArrayAdapter<ListPopup.Item> adapter, AppWidgetProviderInfo currentAppWidgetInfo, AppWidgetHostView widgetWithMenuCurrentlyDisplayed) {
-        final ViewGroup parent = (ViewGroup) widgetWithMenuCurrentlyDisplayed.getParent();
-
+    private void buildPopupMenu(Context context, ArrayAdapter<ListPopup.Item> adapter, AppWidgetProviderInfo currentAppWidgetInfo) {
         if (isReconfigurable(currentAppWidgetInfo)) {
             adapter.add(new ListPopup.Item(context, R.string.menu_widget_settings));
         }
-        int lineSize = getLineSize(widgetWithMenuCurrentlyDisplayed.getLayoutParams().height);
-        if (canGrowTo(lineSize + 1, currentAppWidgetInfo)) {
-            adapter.add(new ListPopup.Item(context, R.string.menu_size_up));
-        }
-        if (canShrinkTo(lineSize - 1, currentAppWidgetInfo)) {
-            adapter.add(new ListPopup.Item(context, R.string.menu_size_down));
-        }
-        if (parent.indexOfChild(widgetWithMenuCurrentlyDisplayed) != 0) {
-            adapter.add(new ListPopup.Item(context, R.string.menu_widget_move_up));
-        }
-        if (parent.indexOfChild(widgetWithMenuCurrentlyDisplayed) != parent.getChildCount() - 1) {
-            adapter.add(new ListPopup.Item(context, R.string.menu_widget_move_down));
-        }
+        // resizeMode is ignored: KISS sizes new widgets itself, locking an axis could trap them at that size
+        adapter.add(new ListPopup.Item(context, R.string.menu_widget_resize));
         adapter.add(new ListPopup.Item(context, R.string.menu_widget_remove));
     }
 
@@ -337,62 +331,13 @@ class Widgets extends Forwarder {
         if (stringId == R.string.menu_widget_settings) {
             reConfigureAppWidget(widgetWithMenuCurrentlyDisplayed.getAppWidgetId());
         } else if (stringId == R.string.menu_widget_remove) {
+            widgetArea.cancelEdit();
             parent.removeView(widgetWithMenuCurrentlyDisplayed);
             mAppWidgetHost.deleteAppWidgetId(widgetWithMenuCurrentlyDisplayed.getAppWidgetId());
             serializeState();
-        } else if (stringId == R.string.menu_size_up || stringId == R.string.menu_size_down) {
-            int lineSize = getLineSize(widgetWithMenuCurrentlyDisplayed.getLayoutParams().height);
-            setWidgetSize(widgetWithMenuCurrentlyDisplayed, stringId == R.string.menu_size_up ? lineSize + 1 : lineSize - 1);
-            serializeState();
-        } else if (stringId == R.string.menu_widget_move_up) {
-            int currentIndex = parent.indexOfChild(widgetWithMenuCurrentlyDisplayed);
-            if (currentIndex >= 1) {
-                parent.removeViewAt(currentIndex);
-                parent.addView(widgetWithMenuCurrentlyDisplayed, currentIndex - 1);
-                serializeState();
-            }
-        } else if (stringId == R.string.menu_widget_move_down) {
-            int currentIndex = parent.indexOfChild(widgetWithMenuCurrentlyDisplayed);
-            if (currentIndex < parent.getChildCount() - 1) {
-                parent.removeViewAt(currentIndex);
-                parent.addView(widgetWithMenuCurrentlyDisplayed, currentIndex + 1);
-                serializeState();
-            }
+        } else if (stringId == R.string.menu_widget_resize) {
+            widgetArea.startResize(widgetWithMenuCurrentlyDisplayed);
         }
-    }
-
-    /**
-     * Set new height to host view of widget.
-     *
-     * @param hostView host view for widget
-     * @param lineSize height of widget given in lines
-     */
-    private void setWidgetSize(AppWidgetHostView hostView, int lineSize) {
-        int height = (int) (lineSize * getLineHeight());
-        hostView.setMinimumHeight(height);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, height);
-        params.bottomMargin = getWidgetSpacingPx();
-        hostView.setLayoutParams(params);
-    }
-
-    /**
-     * @return true, if widget can be shrunk to given number of lines
-     */
-    private boolean canShrinkTo(int lineSize, AppWidgetProviderInfo appWidgetInfo) {
-        return lineSize > 0 && appWidgetInfo != null && (int) (lineSize * getLineHeight()) >= Math.min(getMinHeight(appWidgetInfo), appWidgetInfo.minResizeHeight);
-    }
-
-    /**
-     * @return true, if widget can be grown to given number of lines
-     */
-    private boolean canGrowTo(int lineSize, AppWidgetProviderInfo appWidgetInfo) {
-        if (appWidgetInfo == null) {
-            return false;
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            return appWidgetInfo.maxResizeHeight < appWidgetInfo.minHeight || lineSize <= getLineSize(appWidgetInfo.maxResizeHeight);
-        }
-        return true;
     }
 
     /**
@@ -444,7 +389,12 @@ class Widgets extends Forwarder {
             return;
         }
 
-        addWidget(appWidgetId, Math.max(INITIAL_WIDGET_LINE_SIZE, getLineSize(getMinHeight(appWidgetInfo))));
+        // new widgets start at their declared size, below all others
+        int targetCellWidth = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ? appWidgetInfo.targetCellWidth : 0;
+        int minWidthDp = Math.round(appWidgetInfo.minWidth / mainActivity.getResources().getDisplayMetrics().density);
+        int width = WidgetUtils.getInitialWidth(minWidthDp, targetCellWidth, WidgetGrid.COLUMNS);
+        addWidget(new WidgetUtils.Cell(appWidgetId, 0, widgetArea.getRowCount(), width,
+                Math.max(INITIAL_WIDGET_LINE_SIZE, WidgetUtils.getLineSize(getMinHeight(appWidgetInfo), widgetArea.getRowHeight()))));
         serializeState();
 
         // Scroll the new widget into view.  When content fits the viewport
@@ -499,27 +449,12 @@ class Widgets extends Forwarder {
         }
     }
 
-    /**
-     * @param height
-     * @return calculated line size of given height
-     */
-    private int getLineSize(int height) {
-        return WidgetUtils.getLineSize(height, getLineHeight());
-    }
-
-    /**
-     * @return line height in pixel
-     */
-    private float getLineHeight() {
-        return DrawableUtils.dpToPx(mainActivity, 50);
-    }
-
     private int getMinHeight(AppWidgetProviderInfo appWidgetInfo) {
         int targetCellHeight = 0;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             targetCellHeight = appWidgetInfo.targetCellHeight;
         }
-        return WidgetUtils.getMinHeight(appWidgetInfo.minHeight, targetCellHeight, getLineHeight());
+        return WidgetUtils.getMinHeight(appWidgetInfo.minHeight, targetCellHeight, widgetArea.getRowHeight());
     }
 
     public void onDestroy() {
