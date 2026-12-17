@@ -33,6 +33,14 @@ code=$((old_code + 1))
 name="$major.$minor.$patch"
 
 notes="fastlane/metadata/android/en-US/changelogs/$code.txt"
+copied=()
+if [[ $bump == patch && ! -e $notes ]]; then
+    # Patch releases reuse the previous changelog, in every language
+    for f in fastlane/metadata/android/*/changelogs/"$old_code".txt; do
+        cp "$f" "${f%/*}/$code.txt"
+        copied+=("${f%/*}/$code.txt")
+    done
+fi
 [[ -s $notes ]] || { echo "Missing $notes" >&2; exit 1; }
 for f in fastlane/metadata/android/*/changelogs/"$code".txt; do
     (( $(wc -m < "$f") <= 500 )) || { echo "$f is over the 500 characters Play/F-Droid limit" >&2; exit 1; }
@@ -41,7 +49,8 @@ done
 echo "Releasing $old_name ($old_code) -> $name ($code)"
 cat "$notes"
 read -rp "Continue? [y/N] " ok
-[[ $ok == y ]] || exit 1
+# Drop the copies on abort, or the next run fails the clean tree check
+[[ $ok == y ]] || { rm -f "${copied[@]}"; exit 1; }
 read -rp "Promote the current open testing release to production first? [y/N] " promote
 
 if [[ -z ${KEYSTORE_PASSWORD:-} ]]; then read -rsp "Keystore password: " KEYSTORE_PASSWORD; echo; fi
@@ -51,11 +60,12 @@ ANDROID_PUBLISHER_CREDENTIALS=$(cat "$PLAY_CREDENTIALS")
 export ANDROID_PUBLISHER_CREDENTIALS
 
 sed -i "s/^\( *versionCode\) $old_code$/\1 $code/; s/^\( *versionName\) \"$old_name\"$/\1 \"$name\"/" app/build.gradle
-trap 'git checkout -q app/build.gradle' ERR
+trap 'git checkout -q app/build.gradle; rm -f "${copied[@]}"' ERR
 ./gradlew bundleRelease assembleRelease
 trap - ERR
 
-git commit -qm "$name" app/build.gradle
+git add app/build.gradle "${copied[@]}"
+git commit -qm "$name"
 git tag -m "$name" "v$name"
 
 # Send every translated changelog to Play, renaming the fastlane folders whose code differs from Play's
