@@ -44,6 +44,7 @@ public class Favorites extends Forwarder {
     // Package used by Android when an Intent can be matched with more than one app
     private static final String DEFAULT_RESOLVER = "com.android.internal.app.ResolverActivity";
     private FavoriteAdapter favoriteAdapter;
+    private ItemTouchHelper touchHelper;
 
     private static class ViewHolder extends RecyclerView.ViewHolder {
         private ViewHolder(@NonNull View itemView) {
@@ -167,6 +168,12 @@ public class Favorites extends Forwarder {
         }
 
         @Override
+        public boolean isLongPressDragEnabled() {
+            // the drag is started by the favorite's own long press, so one press only triggers it once
+            return false;
+        }
+
+        @Override
         public boolean isItemViewSwipeEnabled() {
             return false;
         }
@@ -218,9 +225,6 @@ public class Favorites extends Forwarder {
             if (actionState == ACTION_STATE_DRAG) {
                 if (viewHolder != null) {
                     viewHolder.itemView.animate().scaleX(DRAG_SCALE).scaleY(DRAG_SCALE);
-                    if (viewHolder.itemView.isLongClickable()) {
-                        viewHolder.itemView.performLongClick();
-                    }
                 }
             } else if (actionState == ACTION_STATE_IDLE) {
                 if (moved) {
@@ -251,7 +255,7 @@ public class Favorites extends Forwarder {
         favoriteAdapter.setOnItemLongClickListener(this::onLongClick);
 
         ItemTouchHelper.Callback callback = new ItemMoveCallback(favoriteAdapter);
-        ItemTouchHelper touchHelper = new ItemTouchHelper(callback);
+        touchHelper = new ItemTouchHelper(callback);
         touchHelper.attachToRecyclerView(mainActivity.favoritesBar);
 
         mainActivity.favoritesBar.setAdapter(favoriteAdapter);
@@ -298,6 +302,10 @@ public class Favorites extends Forwarder {
         ListPopup popup = result.getPopupMenu(mainActivity, mainActivity.adapter, v);
         mainActivity.registerPopup(popup);
         popup.show(v);
+        // only drag under a finger: a keyboard or accessibility long press would leave the drag hanging
+        if (v.isPressed() && v.isInTouchMode()) {
+            touchHelper.startDrag(mainActivity.favoritesBar.getChildViewHolder(v));
+        }
         return true;
     }
 
