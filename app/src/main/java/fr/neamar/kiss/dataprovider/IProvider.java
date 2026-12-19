@@ -15,10 +15,10 @@ public interface IProvider<T extends Pojo> {
     /**
      * Post search results for the given query string to the searcher
      *
-     * @param s        Some string query (usually provided by an user)
+     * @param query    Some string query (usually provided by an user)
      * @param searcher The receiver of results
      */
-    void requestResults(String s, Searcher searcher);
+    void requestResults(String query, Searcher searcher);
 
     /**
      * Reload the data stored in this provider

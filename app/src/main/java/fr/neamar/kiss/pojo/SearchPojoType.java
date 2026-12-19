@@ -9,7 +9,8 @@ public enum SearchPojoType {
     URL_QUERY(R.drawable.ic_public),
     CALCULATOR_QUERY(R.drawable.ic_functions),
     URI_QUERY(R.drawable.ic_public),
-    TIMER_QUERY(R.drawable.ic_timer);
+    TIMER_QUERY(R.drawable.ic_timer),
+    PRIVATE_SPACE(R.drawable.setting_vpn);
 
     @DrawableRes
     private final int iconId;

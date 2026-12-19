@@ -8,7 +8,6 @@ import android.animation.AnimatorListenerAdapter;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.pm.LauncherApps;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.res.Configuration;
@@ -16,12 +15,9 @@ import android.database.DataSetObserver;
 import android.graphics.PointF;
 import android.graphics.Rect;
 import android.os.AsyncTask;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.os.UserHandle;
-import android.os.UserManager;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.view.*;
@@ -45,10 +41,10 @@ import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.ArrayList;
-import java.util.List;
 
 import fr.neamar.kiss.adapter.RecordAdapter;
 import fr.neamar.kiss.broadcast.IncomingCallHandler;
+import fr.neamar.kiss.dataprovider.simpleprovider.PrivateSpaceProvider;
 import fr.neamar.kiss.dataprovider.simpleprovider.SearchProvider;
 import fr.neamar.kiss.forwarder.ForwarderManager;
 import fr.neamar.kiss.pojo.SearchPojo;
@@ -62,7 +58,6 @@ import fr.neamar.kiss.ui.KeyboardScrollHider;
 import fr.neamar.kiss.ui.ListPopup;
 import fr.neamar.kiss.ui.SearchEditText;
 import fr.neamar.kiss.utils.Log;
-import fr.neamar.kiss.utils.PackageManagerUtils;
 import fr.neamar.kiss.utils.Permission;
 import fr.neamar.kiss.utils.SystemUiVisibilityHelper;
 import fr.neamar.kiss.utils.TrimmingTextChangedListener;
@@ -230,7 +225,7 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
         /*
          * Initialize data handler and start loading providers
          */
-        KissApplication.getApplication(this).getDataHandler().setMainActivity(this);
+        getDataHandler().setMainActivity(this);
 
         /*
          * Set the view and store all useful components
@@ -388,13 +383,12 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
 
         MenuItem privateSpaceItem = menu.findItem(R.id.private_space);
         if (privateSpaceItem != null) {
-            UserHandle privateUser = getPrivateUser();
-            if (privateUser == null) {
-                privateSpaceItem.setVisible(false);
-            } else if (isPrivateSpaceUnlocked(privateUser)) {
-                privateSpaceItem.setTitle(R.string.lock_private_space);
+            PrivateSpaceProvider provider = getDataHandler().getPrivateSpaceProvider();
+            if (provider != null && provider.isPrivateSpaceMenuItemVisible()) {
+                privateSpaceItem.setVisible(true);
+                privateSpaceItem.setTitle(provider.getToggleStateLabel());
             } else {
-                privateSpaceItem.setTitle(R.string.unlock_private_space);
+                privateSpaceItem.setVisible(false);
             }
         }
 
@@ -430,7 +424,7 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
         dismissPopup();
         permissionManager.askPendingPermissions();
 
-        if (KissApplication.getApplication(this).getDataHandler().isAllProvidersLoaded()) {
+        if (getDataHandler().isAllProvidersLoaded()) {
             displayLoader(false);
             onFavoriteChange();
         }
@@ -484,7 +478,7 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
             return;
         }
         onBackPressedCallback.remove();
-        KissApplication.getApplication(this).getDataHandler().removeMainActivity(this);
+        getDataHandler().removeMainActivity(this);
         forwarderManager.onDestroy();
     }
 
@@ -500,7 +494,7 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
             }
         } else if (LOAD_OVER.equals(action)) {
             updateSearchRecords();
-            if (!KissApplication.getApplication(this).getDataHandler().isAllProvidersLoaded()) {
+            if (!getDataHandler().isAllProvidersLoaded()) {
                 displayLoader(true);
             } else {
                 Log.i(TAG, "All providers are done loading.");
@@ -613,7 +607,10 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
             startActivity(new Intent(this, SettingsActivity.class));
             return true;
         } else if (itemId == R.id.private_space) {
-            switchPrivateSpaceState();
+            PrivateSpaceProvider provider = getDataHandler().getPrivateSpaceProvider();
+            if (provider != null) {
+                provider.toggleState();
+            }
             return true;
         }
         return super.onOptionsItemSelected(item);
@@ -781,40 +778,6 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
             loaderSpinner.animate().cancel();
             loaderSpinner.setAlpha(1);
             loaderSpinner.setVisibility(View.VISIBLE);
-        }
-    }
-
-    private UserHandle getPrivateUser() {
-        if (android.os.Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-            final LauncherApps launcher = ContextCompat.getSystemService(this, LauncherApps.class);
-            assert launcher != null;
-
-            List<UserHandle> users = launcher.getProfiles();
-
-            for (UserHandle user : users) {
-                if (PackageManagerUtils.isPrivateProfile(launcher, user)) {
-                    return user;
-                }
-            }
-        }
-        return null;
-    }
-
-    private boolean isPrivateSpaceUnlocked(UserHandle privateUser) {
-        if (android.os.Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-            final UserManager manager = ContextCompat.getSystemService(this, UserManager.class);
-            return !manager.isQuietModeEnabled(privateUser);
-        }
-        return false;
-    }
-
-    private void switchPrivateSpaceState() {
-        if (android.os.Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-            UserHandle user = getPrivateUser();
-            if (user != null) {
-                final UserManager manager = ContextCompat.getSystemService(this, UserManager.class);
-                manager.requestQuietModeEnabled(!manager.isQuietModeEnabled(user), user);
-            }
         }
     }
 
@@ -1211,5 +1174,9 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
 
     private boolean isMinimalisticModeEnabled() {
         return prefs.getBoolean("history-hide", false);
+    }
+
+    private DataHandler getDataHandler() {
+        return KissApplication.getApplication(this).getDataHandler();
     }
 }
