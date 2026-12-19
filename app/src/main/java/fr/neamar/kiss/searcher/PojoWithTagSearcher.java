@@ -84,5 +84,11 @@ public abstract class PojoWithTagSearcher extends Searcher {
         return Integer.MAX_VALUE;
     }
 
+    @Override
+    protected String getHighlightQuery() {
+        // query is a tag name (or a marker like <untagged>), not something the user typed
+        return null;
+    }
+
     abstract protected boolean acceptPojo(PojoWithTags pojoWithTags);
 }

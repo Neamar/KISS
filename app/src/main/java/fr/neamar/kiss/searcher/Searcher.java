@@ -82,6 +82,13 @@ public abstract class Searcher extends AsyncTask<Void, Result<?>, Void> {
     }
 
     /**
+     * Text to highlight in results, null for none
+     */
+    protected String getHighlightQuery() {
+        return query;
+    }
+
+    /**
      * Add single pojo to results.
      * This is called from the background thread by the providers.
      */
@@ -149,7 +156,7 @@ public abstract class Searcher extends AsyncTask<Void, Result<?>, Void> {
                 }
             }
 
-            displayResults = () -> activity.adapter.updateWithPojos(activity, pojos, isRefresh, query);
+            displayResults = () -> activity.adapter.updateWithPojos(activity, pojos, isRefresh, getHighlightQuery());
         }
         if (isRefresh) {
             // Refreshes happen in the background, e.g. when an app is updated: don't disturb a result being pressed
