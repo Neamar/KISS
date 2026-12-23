@@ -75,6 +75,11 @@ public class CalculatorTest {
 
 				Arguments.of("(1/10)", new BigDecimal(1).divide(new BigDecimal(10))),
 
+				// More than 7 significant digits
+				Arguments.of("98765432/2", new BigDecimal(49382716)),
+				Arguments.of("100000001/1", new BigDecimal(100000001)),
+				Arguments.of("123456789%10", new BigDecimal(9)),
+
 				Arguments.of("-1^2", new BigDecimal(1))
 				);
 	}

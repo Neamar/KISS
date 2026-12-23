@@ -80,7 +80,7 @@ public class Calculator {
 
 					operand2 = stack.pop();
 					operand1 = stack.pop();
-					stack.push(operand1.divide(operand2, MathContext.DECIMAL32));
+					stack.push(operand1.divide(operand2, MathContext.DECIMAL128));
 					break;
 				case Tokenizer.Token.EXP_TOKEN:
 					if (errorInExpression(false, stack)) {
@@ -106,7 +106,7 @@ public class Calculator {
 
 					operand2 = stack.pop();
 					operand1 = stack.pop();
-					stack.push(operand1.remainder(operand2, MathContext.DECIMAL32));
+					stack.push(operand1.remainder(operand2));
 					break;
 			}
 		}

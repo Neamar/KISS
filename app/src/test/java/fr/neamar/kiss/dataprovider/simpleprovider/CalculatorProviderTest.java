@@ -67,6 +67,7 @@ public class CalculatorProviderTest {
 				Arguments.of("100+12,5%", "112.5"),
 				Arguments.of("100-100%", "0"),
 				Arguments.of("100+0%", "100"),
+				Arguments.of("123456789+10%", "135802467.9"),
 
 				// Negative base: percentage is applied with the base's sign
 				Arguments.of("-5+10%", "-5.5"),
