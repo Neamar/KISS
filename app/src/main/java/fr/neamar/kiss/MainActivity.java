@@ -700,10 +700,13 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
             hideKeyboardTouchStart = null;
             // A tap hides the keyboard on release, a long press keeps it so its popup stays anchored.
             // Taps on the search bar buttons (clear, menu, launcher) keep it too, as clearing is followed by typing
+            // Taps on a result keep it as well: hiding the keyboard resizes the list and, in minimalistic mode,
+            // clears the history before the list delivered its click, which cancels the launch
             Rect searchBar = new Rect();
             findViewById(R.id.searchEditLayout).getGlobalVisibleRect(searchBar);
             if (ev.getEventTime() - ev.getDownTime() < ViewConfiguration.getLongPressTimeout()
-                    && !searchBar.contains((int) ev.getRawX(), (int) ev.getRawY())) {
+                    && !searchBar.contains((int) ev.getRawX(), (int) ev.getRawY())
+                    && !isTappingResult(ev)) {
                 hideKeyboard();
             }
         }
@@ -712,6 +715,25 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
             return true;
         }
         return super.dispatchTouchEvent(ev);
+    }
+
+    /**
+     * Whether this touch landed on a result, which will be launched when the finger lifts.
+     * <p>
+     * Such a tap must not hide the keyboard: the list is resized while the keyboard closes and, in
+     * minimalistic mode, the history is cleared as soon as the keyboard is hidden. Both change the
+     * adapter data before {@link android.widget.AbsListView} runs the click it posted on release,
+     * and it then drops the launch.
+     */
+    private boolean isTappingResult(MotionEvent ev) {
+        if (listContainer.getVisibility() != View.VISIBLE) {
+            return false;
+        }
+        int[] listLocation = new int[2];
+        list.getLocationOnScreen(listLocation);
+        int x = (int) ev.getRawX() - listLocation[0];
+        int y = (int) ev.getRawY() - listLocation[1];
+        return list.pointToPosition(x, y) != AbsListView.INVALID_POSITION;
     }
 
     private void displayClearOnInput() {
