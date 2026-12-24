@@ -4,6 +4,8 @@ import static androidx.test.espresso.Espresso.closeSoftKeyboard;
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.actionWithAssertions;
 import static androidx.test.espresso.action.ViewActions.click;
+import static androidx.test.espresso.assertion.ViewAssertions.matches;
+import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -30,6 +32,7 @@ import org.junit.Test;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import fr.neamar.kiss.R;
+import fr.neamar.kiss.db.DBHelper;
 
 @LargeTest
 public class KeyboardTest extends AbstractMainActivityTest {
@@ -162,5 +165,27 @@ public class KeyboardTest extends AbstractMainActivityTest {
         onView(withId(android.R.id.list)).perform(actionWithAssertions(new GeneralClickAction(
                 Tap.SINGLE, GeneralLocation.TOP_CENTER, Press.FINGER, InputDevice.SOURCE_UNKNOWN, MotionEvent.BUTTON_PRIMARY)));
         assertKeyboardVisible(false);
+    }
+
+    @Test
+    public void testHideKeyboardOnTouchLaunchesHistoryResult() {
+        // Minimalistic mode only shows the history while the keyboard is visible
+        PreferenceManager.getDefaultSharedPreferences(ApplicationProvider.getApplicationContext())
+                .edit()
+                .putBoolean("hide-keyboard", true)
+                .putBoolean("history-hide", true)
+                .putBoolean("history-onkeyboard", true)
+                .putBoolean("display-keyboard", true)
+                .commit();
+        DBHelper.insertHistory(ApplicationProvider.getApplicationContext(), "", "phone://0123456789");
+        startAsHome();
+        assertKeyboardVisible(true);
+        onView(withId(R.id.item_phone_text)).check(matches(isDisplayed()));
+
+        // Actually leave KISS: drop the stub that keeps every intent inside it
+        Intents.release();
+        Intents.init();
+        onView(withId(R.id.item_phone_text)).perform(click());
+        assertThat(device.wait(Until.gone(By.pkg(getKissPackage()).depth(0)), 10_000), is(true));
     }
 }
