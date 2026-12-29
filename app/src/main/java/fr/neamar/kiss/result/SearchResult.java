@@ -22,8 +22,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.text.BidiFormatter;
 
-import java.io.UnsupportedEncodingException;
-import java.net.URLEncoder;
 import java.util.Collections;
 
 import fr.neamar.kiss.IconsHandler;
@@ -154,13 +152,7 @@ public class SearchResult extends Result<SearchPojo> {
             intent.putExtra(SearchManager.QUERY, pojo.query); // query contains search string
             return intent;
         } else {
-            String query;
-            try {
-                query = URLEncoder.encode(pojo.query, "UTF-8");
-            } catch (UnsupportedEncodingException e) {
-                query = URLEncoder.encode(pojo.query);
-            }
-            String urlWithQuery = pojo.url.replaceAll("%s|\\{q\\}", query);
+            String urlWithQuery = pojo.url.replaceAll("%s|\\{q\\}", Uri.encode(pojo.query));
             Uri uri = Uri.parse(urlWithQuery);
             return PackageManagerUtils.createUriIntent(uri);
         }
