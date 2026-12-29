@@ -3,7 +3,8 @@
 # optionally promote the current open-testing release to production, upload the new AAB to open testing,
 # and create the GitHub release with the APK attached.
 #
-# Usage: ./release.sh patch|minor
+# Usage: ./release.sh patch|minor [notes-file]
+#   notes-file: longer changelog for GitHub and Telegram (Play/F-Droid keep the 500 characters fastlane one)
 #
 # Required env:
 #   KEYSTORE_FILE, KEY_ALIAS      release keystore (passwords are prompted if KEYSTORE_PASSWORD/KEY_PASSWORD are unset)
@@ -14,7 +15,9 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 bump=${1:-}
-[[ $bump == patch || $bump == minor ]] || { echo "Usage: $0 patch|minor" >&2; exit 1; }
+[[ $bump == patch || $bump == minor ]] || { echo "Usage: $0 patch|minor [notes-file]" >&2; exit 1; }
+long_notes=${2:-}
+[[ -z $long_notes || -s $long_notes ]] || { echo "Missing $long_notes" >&2; exit 1; }
 : "${KEYSTORE_FILE:?}" "${KEY_ALIAS:?}" "${PLAY_CREDENTIALS:?}"
 
 branch=$(git branch --show-current)
@@ -48,6 +51,8 @@ done
 
 echo "Releasing $old_name ($old_code) -> $name ($code)"
 cat "$notes"
+long_notes=${long_notes:-$notes}
+[[ $long_notes == "$notes" ]] || { echo "--- GitHub/Telegram notes:"; cat "$long_notes"; }
 read -rp "Continue? [y/N] " ok
 # Drop the copies on abort, or the next run fails the clean tree check
 [[ $ok == y ]] || { rm -f "${copied[@]}"; exit 1; }
@@ -90,7 +95,7 @@ git push origin "$branch" "v$name"
 
 apk="app/build/outputs/apk/release/KISS-v$name.apk"
 cp app/build/outputs/apk/release/app-release.apk "$apk"
-gh release create "v$name" --title "v$name" --notes-file "$notes" "$apk"
+gh release create "v$name" --title "v$name" --notes-file "$long_notes" "$apk"
 
 if [[ -n ${TELEGRAM_BOT_TOKEN:-} ]]; then
     # Strip @ from GitHub handles, Telegram would link them to unrelated Telegram users
@@ -100,7 +105,7 @@ if [[ -n ${TELEGRAM_BOT_TOKEN:-} ]]; then
         --data-urlencode text="KISS $name is out on GitHub: https://github.com/Neamar/KISS/releases/tag/v$name
 Play Store and F-Droid will follow in the coming days.
 
-$(sed 's/@//g' "$notes")" \
+$(sed 's/@//g' "$long_notes")" \
         --data-urlencode link_preview_options='{"is_disabled":true}')
     message_id=$(grep -o '"message_id":[0-9]*' <<< "$sent" | head -1 | cut -d: -f2)
     # Needs the bot to be an admin allowed to pin; a failure here must not hide the review warning below
