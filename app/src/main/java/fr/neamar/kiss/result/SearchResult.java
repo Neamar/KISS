@@ -160,6 +160,8 @@ public class SearchResult extends Result<SearchPojo> {
             } catch (UnsupportedEncodingException e) {
                 query = URLEncoder.encode(pojo.query);
             }
+            // URLEncoder uses form encoding ("+"), which is a literal plus in URL paths; %20 is a space everywhere
+            query = query.replace("+", "%20");
             String urlWithQuery = pojo.url.replaceAll("%s|\\{q\\}", query);
             Uri uri = Uri.parse(urlWithQuery);
             return PackageManagerUtils.createUriIntent(uri);
