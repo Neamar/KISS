@@ -152,7 +152,6 @@ public class SearchResult extends Result<SearchPojo> {
             intent.putExtra(SearchManager.QUERY, pojo.query); // query contains search string
             return intent;
         } else {
-            // Uri.encode writes spaces as %20, unlike URLEncoder's form encoding ("+")
             String urlWithQuery = pojo.url.replaceAll("%s|\\{q\\}", Uri.encode(pojo.query));
             Uri uri = Uri.parse(urlWithQuery);
             return PackageManagerUtils.createUriIntent(uri);
