@@ -72,6 +72,14 @@
         <item name="searchBackgroundColor">@color/theme_semi_transparent_search_background_color</item>
     </style>
 
+    <!-- Only the confirmation dialog of ApplyIconPackActivity is visible. -->
+    <style name="ApplyIconPackTheme" parent="SettingTheme">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:backgroundDimEnabled">false</item>
+    </style>
+
     <style name="SettingTheme" parent="AppTheme">
         <item name="android:navigationBarColor">@android:color/black</item>
         <item name="android:windowBackground">@color/setting_theme_window_background</item>
