@@ -77,7 +77,7 @@ public class CalculatorProvider extends SimpleProvider<SearchPojo> {
                 return null;
             }
             BigDecimal percent = new BigDecimal(percentMatcher.group(3).replace(",", "."));
-            BigDecimal delta = base.multiply(percent).divide(HUNDRED, MathContext.DECIMAL32);
+            BigDecimal delta = base.multiply(percent).divide(HUNDRED, MathContext.DECIMAL128);
             return percentMatcher.group(2).equals("+") ? base.add(delta) : base.subtract(delta);
         }
         return evaluate(spacelessQuery);
