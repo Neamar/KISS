@@ -15,7 +15,7 @@ import java.util.stream.Stream;
 public class SearchProviderTest {
 	private static final Set<String> providers = new TreeSet<>(Arrays.asList(
 			"DuckDuckGo|https://start.duckduckgo.com/?q=%s",
-			"Google|https://encrypted.google.com/search?q=%s",
+			"Google|https://www.google.com/search?q=%s",
 			"Google Maps|https://www.google.com/maps/search/?api=1&query=%s",
 			"Go|https://pkg.go.dev/search?q=%s",
 			"Maps|https://www.openstreetmap.org/search?query=%s"
@@ -29,7 +29,7 @@ public class SearchProviderTest {
 
 	private static Stream<Arguments> providerUrlProvider() {
 		return Stream.of(
-				Arguments.of("Google", "https://encrypted.google.com/search?q=%s"),
+				Arguments.of("Google", "https://www.google.com/search?q=%s"),
 				Arguments.of("Google Maps", "https://www.google.com/maps/search/?api=1&query=%s"),
 				// Name is the end of another provider's name
 				Arguments.of("Maps", "https://www.openstreetmap.org/search?query=%s"),
