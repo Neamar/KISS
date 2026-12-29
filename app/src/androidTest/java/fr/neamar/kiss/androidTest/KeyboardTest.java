@@ -4,13 +4,15 @@ import static androidx.test.espresso.Espresso.closeSoftKeyboard;
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.actionWithAssertions;
 import static androidx.test.espresso.action.ViewActions.click;
-import static androidx.test.espresso.assertion.ViewAssertions.matches;
-import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.notNullValue;
 
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.view.InputDevice;
 import android.view.MotionEvent;
 
@@ -25,6 +27,7 @@ import androidx.test.espresso.action.Tap;
 import androidx.test.espresso.intent.Intents;
 import androidx.test.filters.LargeTest;
 import androidx.test.uiautomator.By;
+import androidx.test.uiautomator.UiObject2;
 import androidx.test.uiautomator.Until;
 
 import org.junit.Test;
@@ -169,23 +172,32 @@ public class KeyboardTest extends AbstractMainActivityTest {
 
     @Test
     public void testHideKeyboardOnTouchLaunchesHistoryResult() {
+        Context context = ApplicationProvider.getApplicationContext();
         // Minimalistic mode only shows the history while the keyboard is visible
-        PreferenceManager.getDefaultSharedPreferences(ApplicationProvider.getApplicationContext())
+        PreferenceManager.getDefaultSharedPreferences(context)
                 .edit()
                 .putBoolean("hide-keyboard", true)
                 .putBoolean("history-hide", true)
                 .putBoolean("history-onkeyboard", true)
                 .putBoolean("display-keyboard", true)
                 .commit();
-        DBHelper.insertHistory(ApplicationProvider.getApplicationContext(), "", "phone://0123456789");
+        ActivityInfo settings = context.getPackageManager().resolveActivity(
+                new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage("com.android.settings"), 0).activityInfo;
+        DBHelper.insertHistory(context, "", "app://" + settings.packageName + "/" + settings.name);
         startAsHome();
-        assertKeyboardVisible(true);
-        onView(withId(R.id.item_phone_text)).check(matches(isDisplayed()));
-
-        // Actually leave KISS: drop the stub that keeps every intent inside it
+        // Actually leave KISS: the stub would keep it in front, and pressing home again would then hide the history
         Intents.release();
         Intents.init();
-        onView(withId(R.id.item_phone_text)).perform(click());
-        assertThat(device.wait(Until.gone(By.pkg(getKissPackage()).depth(0)), 10_000), is(true));
+
+        // The launch only fails when the keyboard closes before the list delivers its click: tap several times to catch it
+        for (int i = 0; i < 5; i++) {
+            assertKeyboardVisible(true);
+            UiObject2 result = device.wait(Until.findObject(By.res(getKissPackage(), "item_app_name")), 5000);
+            assertThat(result, notNullValue());
+            // A real tap: Espresso's click delivers the list click before the keyboard closes
+            device.click(result.getVisibleCenter().x, result.getVisibleCenter().y);
+            assertThat("launch " + i, device.wait(Until.gone(By.pkg(getKissPackage()).depth(0)), 5000), is(true));
+            pressHome();
+        }
     }
 }
