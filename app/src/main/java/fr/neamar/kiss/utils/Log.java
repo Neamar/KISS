@@ -72,7 +72,7 @@ public class Log {
     }
 
     private static String sanitizeTag(@Nullable String tag) {
-        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.N && tag != null && tag.length() > 23) {
+        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.N_MR1 && tag != null && tag.length() > 23) {
             return tag.substring(0, 23);
         }
         return tag;
