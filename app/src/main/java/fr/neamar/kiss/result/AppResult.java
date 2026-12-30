@@ -312,6 +312,11 @@ public class AppResult extends ResultWithTags<AppPojo> {
         if (KissApplication.getApplication(context).getRootHandler().isRootActivated()) {
             adapter.add(new ListPopup.Item(context, R.string.menu_app_hibernate));
         }
+
+        // Reached from the shortcuts menu: go back there from the spot "App options" was, so a double tap doesn't uninstall
+        if (!getShortcuts(context).isEmpty()) {
+            adapter.add(new ListPopup.Item(context, R.string.menu_app_shortcuts));
+        }
     }
 
     @Override
@@ -327,6 +332,11 @@ public class AppResult extends ResultWithTags<AppPojo> {
             return true;
         } else if (stringId == R.string.menu_app_hibernate) {
             hibernate(context);
+            return true;
+        } else if (stringId == R.string.menu_app_shortcuts) {
+            ListPopup shortcuts = getPopupMenu(context, parent, parentView);
+            queryInterface.registerPopup(shortcuts);
+            shortcuts.show(parentView);
             return true;
         } else if (stringId == R.string.menu_exclude) {
             final int EXCLUDE_HISTORY_ID = 0;
