@@ -263,15 +263,15 @@ public class ContactsResult extends CallResult<ContactsPojo> {
     }
 
     /**
-     * Themed icons put the app glyph on a disc of nearly the same color, unreadable at this size:
-     * show the glyph alone instead, like the SMS and call icons
+     * Show the app glyph alone, tinted like the SMS and call icons, whether or not themed icons are enabled:
+     * it blends in better than the full-color icon (and themed icons put it on a disc of nearly the same color, unreadable at this size)
      *
      * @param color tint of the SMS and call icons
-     * @return null if themed icons are disabled, an icon pack is used (custom icons need one too) or the app has no monochrome icon
+     * @return null if an icon pack is used (custom icons need one too) or the app has no monochrome icon
      */
     @Nullable
     private static Drawable getMonochromeIcon(Context context, ComponentName componentName, @ColorInt int color) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || !DrawableUtils.isThemedIconEnabled(context)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
                 || !KissApplication.getApplication(context).getIconsHandler().getIconPack().isSystemIconPack()) {
             return null;
         }
