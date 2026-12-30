@@ -35,6 +35,7 @@ import java.io.InputStream;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import fr.neamar.kiss.db.DBHelper;
 import fr.neamar.kiss.icons.IconPack;
@@ -70,12 +71,15 @@ public class IconsHandler {
     private IconShape mContactsShape = IconShape.SHAPE_SYSTEM;
     private boolean mForceShape = false;
     private volatile Map<String, ComponentName> customComponents = null;
+    // Bumped whenever cached icons may be stale (cache cleared, or new handler after a package change), so holders of drawables know to drop them
+    private static final AtomicInteger ICONS_VERSION = new AtomicInteger();
 
     public IconsHandler(Context baseContext) {
         super();
         this.baseContext = baseContext;
         this.pm = baseContext.getPackageManager();
         this.mSystemPack = new SystemIconPack(baseContext);
+        ICONS_VERSION.incrementAndGet();
         clearOldCache();
         loadAvailableIconsPacks();
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(baseContext);
@@ -507,6 +511,7 @@ public class IconsHandler {
         synchronized (this) {
             TagDummyResult.resetShape();
             customComponents = null;
+            ICONS_VERSION.incrementAndGet();
 
             File cacheDir = this.getIconsCacheDir();
 
@@ -537,6 +542,10 @@ public class IconsHandler {
                 Log.i(TAG, "Removed " + count + " cache file(s) from the old path");
             }
         }
+    }
+
+    public int getIconsVersion() {
+        return ICONS_VERSION.get();
     }
 
     public void setCustomComponent(Result<?> result, ComponentName componentName) {
