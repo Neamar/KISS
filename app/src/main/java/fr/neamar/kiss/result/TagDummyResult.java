@@ -76,8 +76,9 @@ public class TagDummyResult extends Result<TagDummyPojo> {
         ImageView favoriteBackground = favoriteView.findViewById(android.R.id.background);
         if (favoriteBackground != null) {
             if (customIcon) {
-                // getDrawable() returns the custom icon when one is set
-                setAsyncDrawable(favoriteBackground, R.drawable.ic_launcher_white);
+                // getDrawable() returns the custom icon when one is set.
+                // No placeholder: favorites are rebuilt on every resume, so keep the current icon while reloading instead of flashing a blank circle
+                setAsyncDrawable(favoriteBackground, 0);
             } else {
                 setAsyncDrawable(favoriteBackground, R.drawable.ic_launcher_white, true, this::isShapeCached, this::getShape, drawable -> {
                 });
