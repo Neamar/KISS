@@ -15,7 +15,7 @@ import fr.neamar.kiss.searcher.Searcher;
 
 public class TimerProvider extends SimpleProvider<SearchPojo> {
     private static final String TIMER_SCHEME = "timer://";
-    private static final Pattern TIMER_REGEXP = Pattern.compile("^(?:\\s*([0-9]*\\.?[0-9]+)\\s*h)?(?:\\s*([0-9]*\\.?[0-9]+)\\s*m)?(?:\\s*([0-9]*\\.?[0-9]+)\\s*s)?\\s*$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern TIMER_REGEXP = Pattern.compile("^(?:\\s*([0-9]*[.,]?[0-9]+)\\s*h)?(?:\\s*([0-9]*[.,]?[0-9]+)\\s*m)?(?:\\s*([0-9]*[.,]?[0-9]+)\\s*s)?\\s*$", Pattern.CASE_INSENSITIVE);
 
     private final SharedPreferences prefs;
 
@@ -41,9 +41,9 @@ public class TimerProvider extends SimpleProvider<SearchPojo> {
         }
 
         try {
-            double hours = hoursStr != null ? Double.parseDouble(hoursStr) : 0;
-            double minutes = minutesStr != null ? Double.parseDouble(minutesStr) : 0;
-            double seconds = secondsStr != null ? Double.parseDouble(secondsStr) : 0;
+            double hours = hoursStr != null ? parseNumber(hoursStr) : 0;
+            double minutes = minutesStr != null ? parseNumber(minutesStr) : 0;
+            double seconds = secondsStr != null ? parseNumber(secondsStr) : 0;
 
             long totalSeconds = (long) Math.ceil(hours * 3600 + minutes * 60 + seconds);
             if (totalSeconds <= 0 || totalSeconds > Integer.MAX_VALUE) {
@@ -54,6 +54,10 @@ public class TimerProvider extends SimpleProvider<SearchPojo> {
         } catch (NumberFormatException ignored) {
             return OptionalInt.empty();
         }
+    }
+
+    private static double parseNumber(String number) {
+        return Double.parseDouble(number.replace(',', '.'));
     }
 
     @Override
