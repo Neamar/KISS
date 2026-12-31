@@ -24,7 +24,9 @@ import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 import fr.neamar.kiss.KissApplication;
@@ -45,6 +47,7 @@ public class Favorites extends Forwarder {
     private static final String DEFAULT_RESOLVER = "com.android.internal.app.ResolverActivity";
     private FavoriteAdapter favoriteAdapter;
     private ItemTouchHelper touchHelper;
+    private int iconsVersion;
 
     private static class ViewHolder extends RecyclerView.ViewHolder {
         private ViewHolder(@NonNull View itemView) {
@@ -290,7 +293,19 @@ public class Favorites extends Forwarder {
         if (favoritesBar.getLayoutManager() instanceof GridLayoutManager) {
             ((GridLayoutManager) favoritesBar.getLayoutManager()).setSpanCount(Math.max((favSize + rows - 1) / rows, 1));
         }
-        favoriteAdapter.setFavorites(favoritesPojo.stream().map(pojo -> Result.fromPojo(mainActivity, pojo)).collect(Collectors.toList()));
+        // Reuse the results of unchanged favorites: they keep their loaded icon, so rebuilding the bar (on every resume) doesn't reload every icon
+        Map<Pojo, Result<?>> previous = new IdentityHashMap<>();
+        int currentIconsVersion = KissApplication.getApplication(mainActivity).getIconsHandler().getIconsVersion();
+        if (currentIconsVersion == iconsVersion) {
+            for (Result<?> result : favoriteAdapter.results) {
+                previous.put(result.getPojo(), result);
+            }
+        }
+        iconsVersion = currentIconsVersion;
+        favoriteAdapter.setFavorites(favoritesPojo.stream().map(pojo -> {
+            Result<?> result = previous.get(pojo);
+            return result != null ? result : Result.fromPojo(mainActivity, pojo);
+        }).collect(Collectors.toList()));
     }
 
     private void onClick(View v, Result<?> result) {
