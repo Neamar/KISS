@@ -23,6 +23,10 @@ import java.util.concurrent.TimeUnit;
 
 public class WidgetView extends AppWidgetHostView {
     private boolean mHasPerformedLongPress;
+    /**
+     * Where the current gesture started, for {@link WidgetGrid} to drag from there
+     */
+    float downRawX, downRawY;
     // Watch for long press events at this level to make sure
     // users can always pick up this widget, whatever its content does with touches
     private final GestureDetector longPressDetector;
@@ -63,6 +67,10 @@ public class WidgetView extends AppWidgetHostView {
 
     @Override
     public boolean dispatchTouchEvent(MotionEvent ev) {
+        if (ev.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            downRawX = ev.getRawX();
+            downRawY = ev.getRawY();
+        }
         longPressDetector.onTouchEvent(ev);
         boolean handled = super.dispatchTouchEvent(ev);
         if (ev.getActionMasked() == MotionEvent.ACTION_UP || ev.getActionMasked() == MotionEvent.ACTION_CANCEL) {

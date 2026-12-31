@@ -28,18 +28,6 @@
             app:dependency="history-hide"
             app:key="favorites-hide"
             app:title="@string/favorites_hide" />
-        <fr.neamar.kiss.preference.RangeEditTextPreference
-            app:defaultValue="0"
-            app:dependency="history-hide"
-            app:key="widget-spacing"
-            app:minValue="0"
-            app:maxValue="300"
-            app:title="@string/widget_spacing_name"
-            app:useSimpleSummaryProvider="true">
-            <extra
-                android:name="restart"
-                android:value="launcher" />
-        </fr.neamar.kiss.preference.RangeEditTextPreference>
     </PreferenceCategory>
     <PreferenceCategory app:title="@string/system_bars">
         <SwitchPreference

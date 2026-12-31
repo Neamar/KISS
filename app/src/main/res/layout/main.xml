@@ -21,12 +21,10 @@
         android:fillViewport="true">
 
         <!-- Vertically scrolling widget area: hosts an unlimited number of widgets in minimalistic mode -->
-        <LinearLayout
+        <fr.neamar.kiss.ui.WidgetGrid
             android:id="@+id/widgetLayout"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_horizontal"
-            android:orientation="vertical" />
+            android:layout_height="wrap_content" />
     </fr.neamar.kiss.ui.WidgetScrollView>
 
     <FrameLayout
