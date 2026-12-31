@@ -102,6 +102,17 @@
             </intent-filter>
         </activity>
         <activity
+            android:name=".ApplyIconPackActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:theme="@style/ApplyIconPackTheme">
+            <intent-filter>
+                <action android:name="iconpack.intent.action.APPLY_ICON_PACK" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <activity
             android:name=".PickAppWidgetActivity"
             android:excludeFromRecents="true"
             android:exported="false"
