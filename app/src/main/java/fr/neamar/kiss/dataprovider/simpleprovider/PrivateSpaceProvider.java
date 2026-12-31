@@ -49,15 +49,16 @@ public class PrivateSpaceProvider extends SimpleProvider<SearchPojo> {
         }
 
         UserHandle privateUser = getPrivateUser(context);
-        if (privateUser == null || !isUnlockEntryPointHidden(context) || isPrivateSpaceUnlocked(context, privateUser)) {
+        if (privateUser == null || isPrivateSpaceUnlocked(context, privateUser) || !isUnlockEntryPointHidden(context)) {
             return;
         }
 
         String unlockString = context.getString(R.string.unlock_private_space);
 
-        FuzzyScore fuzzyScore = new FuzzyScore(queryNormalized.codePoints, false);
+        FuzzyScore fuzzyScore = new FuzzyScore(queryNormalized.codePoints, true);
         MatchInfo matchInfo = fuzzyScore.match(unlockString);
-        if (matchInfo.match) {
+        // do not show unlock entry immediately when something matched
+        if (matchInfo.match && (matchInfo.getMatchedIndices().size() >= (unlockString.length() / 3))) {
             SearchPojo pojo = new SearchPojo(SCHEME, query, "", SearchPojoType.PRIVATE_SPACE);
             pojo.relevance = -400;
             searcher.addResult(pojo);
@@ -89,7 +90,12 @@ public class PrivateSpaceProvider extends SimpleProvider<SearchPojo> {
 
     @RequiresApi(api = Build.VERSION_CODES.VANILLA_ICE_CREAM)
     private boolean isUnlockEntryPointHidden(@NonNull Context context) {
-        return Settings.Secure.getInt(context.getContentResolver(), "hide_privatespace_entry_point", 0) == 1;
+        try {
+            return Settings.Secure.getInt(context.getContentResolver(), "hide_privatespace_entry_point", 0) == 1;
+        } catch (SecurityException e) {
+            // Not readable, showing the lock entry is the safe default.
+            return false;
+        }
     }
 
     public boolean isPrivateSpaceMenuItemVisible() {
@@ -98,7 +104,7 @@ public class PrivateSpaceProvider extends SimpleProvider<SearchPojo> {
             if (context != null) {
                 UserHandle privateUser = getPrivateUser(context);
                 if (privateUser != null) {
-                    return !isUnlockEntryPointHidden(context) || isPrivateSpaceUnlocked(context, privateUser);
+                    return isPrivateSpaceUnlocked(context, privateUser) || !isUnlockEntryPointHidden(context);
                 }
             }
         }
