@@ -9,7 +9,8 @@ public enum ProviderName {
     PHONE(false, "phone"),
     SEARCH(false, "search"),
     SETTINGS(false, "settings"),
-    TAGS(false, "tags");
+    TAGS(false, "tags"),
+    PRIVATE_SPACE(false, "privateSpace");
 
     final boolean isService;
     final String settingName;

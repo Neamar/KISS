@@ -28,6 +28,7 @@ import fr.neamar.kiss.IconsHandler;
 import fr.neamar.kiss.KissApplication;
 import fr.neamar.kiss.R;
 import fr.neamar.kiss.adapter.RecordAdapter;
+import fr.neamar.kiss.dataprovider.simpleprovider.PrivateSpaceProvider;
 import fr.neamar.kiss.icons.IconPack;
 import fr.neamar.kiss.pojo.SearchPojo;
 import fr.neamar.kiss.pojo.SearchPojoType;
@@ -65,9 +66,9 @@ public class SearchResult extends Result<SearchPojo> {
 
         // isolate the query so it keeps its own direction inside the translated sentence (e.g. "+33…" in Arabic)
         BidiFormatter bidi = BidiFormatter.getInstance();
-        String text;
-        int pos;
-        int len;
+        String text = "";
+        int pos = 0;
+        int len = 0;
         switch (pojo.type) {
             case URL_QUERY:
                 text = context.getString(R.string.ui_item_visit, bidi.unicodeWrap(this.pojo.getName()));
@@ -94,6 +95,12 @@ public class SearchResult extends Result<SearchPojo> {
                 text = context.getString(R.string.ui_item_open, bidi.unicodeWrap(this.pojo.query));
                 pos = text.indexOf(pojo.query);
                 len = pojo.query.length();
+                break;
+            case PRIVATE_SPACE:
+                PrivateSpaceProvider provider = KissApplication.getApplication(context).getDataHandler().getPrivateSpaceProvider();
+                if (provider != null) {
+                    text = context.getString(provider.getToggleStateLabel());
+                }
                 break;
             default:
                 throw new IllegalArgumentException("Following type isn't supported: " + pojo.type);
@@ -194,6 +201,11 @@ public class SearchResult extends Result<SearchPojo> {
                 ClipboardUtils.setClipboard(context, pojo.query.substring(pojo.query.indexOf("=") + 2));
                 Toast.makeText(context, R.string.copy_confirmation, Toast.LENGTH_SHORT).show();
                 break;
+            case PRIVATE_SPACE:
+                PrivateSpaceProvider provider = KissApplication.getApplication(context).getDataHandler().getPrivateSpaceProvider();
+                if (provider != null) {
+                    provider.toggleState();
+                }
         }
     }
 

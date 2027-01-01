@@ -3,6 +3,7 @@ package fr.neamar.kiss;
 import static fr.neamar.kiss.dataprovider.ProviderName.APPS;
 import static fr.neamar.kiss.dataprovider.ProviderName.CONTACTS;
 import static fr.neamar.kiss.dataprovider.ProviderName.PHONE;
+import static fr.neamar.kiss.dataprovider.ProviderName.PRIVATE_SPACE;
 import static fr.neamar.kiss.dataprovider.ProviderName.SHORTCUTS;
 
 import android.app.KeyguardManager;
@@ -174,6 +175,8 @@ public class DataHandler implements SharedPreferences.OnSharedPreferenceChangeLi
                 return new SettingsProvider(context);
             case TAGS:
                 return new TagsProvider();
+            case PRIVATE_SPACE:
+                return new PrivateSpaceProvider(context);
             default:
                 throw new UnsupportedOperationException("Provider for " + providerName + " is not implemented.");
         }
@@ -857,6 +860,11 @@ public class DataHandler implements SharedPreferences.OnSharedPreferenceChangeLi
     @Nullable
     public AppProvider getAppProvider() {
         return (AppProvider) getProvider(APPS);
+    }
+
+    @Nullable
+    public PrivateSpaceProvider getPrivateSpaceProvider() {
+        return (PrivateSpaceProvider) getProvider(PRIVATE_SPACE);
     }
 
     /**
