@@ -22,6 +22,7 @@ public class ForwarderManager extends Forwarder {
     private final OreoShortcuts shortcutsForwarder;
     private final TagsMenu tagsMenu;
     private final Notification notificationForwarder;
+    private final DrawStallRecovery drawStallRecovery;
 
     public ForwarderManager(MainActivity mainActivity) {
         super(mainActivity);
@@ -34,6 +35,7 @@ public class ForwarderManager extends Forwarder {
         this.shortcutsForwarder = new OreoShortcuts(mainActivity);
         this.notificationForwarder = new Notification(mainActivity);
         this.tagsMenu = new TagsMenu(mainActivity);
+        this.drawStallRecovery = new DrawStallRecovery(mainActivity);
     }
 
     public void onCreate() {
@@ -64,11 +66,13 @@ public class ForwarderManager extends Forwarder {
         experienceTweaks.onResume();
         notificationForwarder.onResume();
         tagsMenu.onResume();
+        drawStallRecovery.onResume();
     }
 
     public void onPause() {
         experienceTweaks.onPause();
         notificationForwarder.onPause();
+        drawStallRecovery.onPause();
     }
 
     public void onStop() {
